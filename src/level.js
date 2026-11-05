@@ -1,20 +1,25 @@
+import { WORLD } from './world-config.js';
 import * as THREE from 'three';
 import { audio } from './audio.js';
 import { Textures } from './textures.js';
 import { TiltingLeaf, SteppingLPlatform, HangingSwingPlatform, TongueAnchor } from './leaf.js';
 import { SwampFly, BarkBeetle, PatrolWasp } from './bugs.js';
 import { NPC } from './npc.js';
+import { RoutePlatform, CollapseCluster } from './route-platform.js';
+import { ROUTE_LAYOUT, ROUTE_STAGES } from './route-layout.js';
 import { Coin } from './coin.js';
-import { dressTrunk, dressPlatforms } from './ps2-art.js';
+import { dressTrunk, dressPlatforms, glowTexture } from './ps2-art.js';
 import { buildForestAtmosphere } from './forest-art.js';
 
 function createCylinderPlatform(mesh, radius, height) {
   const box = new THREE.Box3();
   const halfH = height * 0.5;
-  box.min.set(mesh.position.x - radius, mesh.position.y - halfH, mesh.position.z - radius);
-  box.max.set(mesh.position.x + radius, mesh.position.y + halfH, mesh.position.z + radius);
+  const center = mesh.getWorldPosition(new THREE.Vector3());
+  box.min.set(center.x - radius, center.y - halfH, center.z - radius);
+  box.max.set(center.x + radius, center.y + halfH, center.z + radius);
   return {
     mesh,
+    supportsFoot: (position, footRadius = 0) => Math.hypot(position.x - center.x, position.z - center.z) <= radius + footRadius,
     getBounds: () => box
   };
 }
@@ -156,8 +161,10 @@ export class TestPortal {
     frog.position.copy(this.targetPosition);
     frog.prevPosition.copy(this.targetPosition);
     frog.velocity.set(0, 0, 0);
+    frog.fallPeakY = frog.position.y;
+    frog.platformImpulse.set(0, 0, 0);
 
-    if (this.targetPosition.y > 35) {
+    if (this.targetPosition.y > WORLD.TRUNK_HEIGHT - 5) {
       frog.lastCheckpoint.copy(this.targetPosition);
     } else {
       frog.lastCheckpoint.set(0, 1.6, 11);
@@ -183,11 +190,16 @@ export class Level {
     this.npcs = [];
     this.coins = [];
     this.portals = [];
+    this.dynamicPlatforms = [];
+    this.collapseClusters = [];
+    this.routeStages = ROUTE_STAGES;
+    this.flagCheckpoints = [];
+    this.upperRoute = [];
     this.swampRadius = 72.0;
 
     this.trunkMesh = null;
     this.arenaRadius = 14;
-    this.trunkHeight = 40;
+    this.trunkHeight = WORLD.TRUNK_HEIGHT;
 
     this.buildWorld();
     this.buildTrunk();
@@ -202,7 +214,7 @@ export class Level {
     this.buildToxicDrainageEasterEgg();
     this.spawnNPCs();
     this.spawnCoins();
-    this.buildTestPortals();
+    this.buildUpperRoute();
     dressTrunk(this.trunkMesh);
     dressPlatforms(this.platforms);
     this.forestArt = buildForestAtmosphere(this.scene);
@@ -272,7 +284,12 @@ export class Level {
     const topCap = new THREE.Mesh(topCapGeo, topCapMat);
     topCap.position.y = this.trunkHeight + 0.4;
     this.scene.add(topCap);
-    this.platforms.push(createCylinderPlatform(topCap, 8.5, 0.8));
+    this.summitCheckpoint = new THREE.Vector3(0, WORLD.SUMMIT_Y + .2, 6.5);
+    const summitPlatform = createCylinderPlatform(topCap, 8.5, .8);
+    summitPlatform.onFrogStep = (_dt, frog) => {
+      if (this.summitCheckpoint.y > frog.lastCheckpoint.y + 1) frog.setCheckpoint(this.summitCheckpoint);
+    };
+    this.platforms.push(summitPlatform);
   }
 
   buildOrganicVines() {
@@ -281,9 +298,9 @@ export class Level {
     for (let i = 0; i < 4; i++) {
       const vineGroup = new THREE.Group();
       const baseAngle = (i / 4) * Math.PI * 2;
-      for (let y = 2; y < 38; y += 3) {
-        const a = baseAngle + (y / 38) * Math.PI * 1.5;
-        const r = 8.8 + (1 - y / 40) * 1.6;
+      for (let y = 2; y < this.trunkHeight - 2; y += 3) {
+        const a = baseAngle + (y / (this.trunkHeight - 2)) * Math.PI * 1.5;
+        const r = 8.8 + (1 - y / this.trunkHeight) * 1.6;
         const segment = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 3.2, 5), vineMat);
         segment.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
         segment.rotation.z = Math.cos(a) * 0.2;
@@ -358,8 +375,29 @@ export class Level {
     );
     knot1.position.set(-10.8, 13.5, -4.5);
     this.scene.add(knot1);
-    this.platforms.push(createCylinderPlatform(knot1, 3.3, 0.7));
-    this.checkpoints.push(new THREE.Vector3(-10.8, 14.0, -4.5));
+    const purplePlatform = createCylinderPlatform(knot1, 3.3, 0.7);
+    const checkpointPosition = new THREE.Vector3(-10.8, 13.95, -4.5);
+    this.platforms.push(purplePlatform);
+    this.checkpoints.push(checkpointPosition);
+
+    // El checkpoint se activa al pisar cualquier parte de la plataforma morada.
+    const checkpointMaterial = new THREE.MeshBasicMaterial({ color: 0xffd66b, side: THREE.DoubleSide });
+    const checkpointRing = new THREE.Mesh(new THREE.TorusGeometry(2.85, .065, 5, 32), checkpointMaterial);
+    checkpointRing.rotation.x = Math.PI / 2;
+    checkpointRing.position.set(-10.8, 13.9, -4.5);
+    this.scene.add(checkpointRing);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.055, .055, 2.2, 6),
+      new THREE.MeshLambertMaterial({ color: 0xe5d9ae }));
+    pole.position.set(-12.7, 14.95, -4.5);
+    this.scene.add(pole);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(.9, .55), checkpointMaterial);
+    flag.position.set(-12.25, 15.65, -4.5);
+    this.scene.add(flag);
+    this.midCheckpoint = { position: checkpointPosition, material: checkpointMaterial, active: false };
+    this.flagCheckpoints.push(this.midCheckpoint);
+    purplePlatform.onFrogStep = (_dt, frog) => {
+      if (checkpointPosition.y > frog.lastCheckpoint.y + 1) frog.setCheckpoint(checkpointPosition);
+    };
 
     // 3. Tramo 2: Anillos de lengua y plataforma colgante
     const anchor1 = new TongueAnchor(this.scene, new THREE.Vector3(-7.0, 22.0, -9.0));
@@ -415,7 +453,89 @@ export class Level {
     this.platforms.push(finalStep);
 
     // Checkpoint 3: Cima
-    this.checkpoints.push(new THREE.Vector3(0, 41.0, 6.5));
+    this.checkpoints.push(this.summitCheckpoint);
+  }
+
+  addRouteCheckpoint(position, label) {
+    const material = new THREE.MeshLambertMaterial({ color: 0x9976a7, map: Textures.createWoodRings(), flatShading: true });
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 3, .55, 12), material);
+    pad.position.copy(position);
+    this.scene.add(pad);
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(.55, .85, 2.1, 7),
+      new THREE.MeshLambertMaterial({ color: 0xa8946f, flatShading: true }));
+    stalk.position.copy(position).add(new THREE.Vector3(0, -1.2, 0)); this.scene.add(stalk);
+    const platform = createCylinderPlatform(pad, 2.9, .55);
+    const spawn = position.clone().add(new THREE.Vector3(0, .4, 0));
+    const marker = new THREE.Group();
+    marker.position.copy(position).add(new THREE.Vector3(0, .3, 0));
+    marker.rotation.y = Math.atan2(position.x, position.z);
+    const flagMaterial = new THREE.MeshBasicMaterial({ color: 0xffd66b, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.5, .07, 5, 32), flagMaterial);
+    ring.rotation.x = Math.PI / 2; marker.add(ring);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, 2.4, 6), material);
+    pole.position.set(-2, 1.2, 0); marker.add(pole);
+    const flag = new THREE.Mesh(new THREE.PlaneGeometry(.9, .6), flagMaterial);
+    flag.position.set(-1.55, 2.05, 0); marker.add(flag);
+    this.scene.add(marker);
+    this.checkpoints.push(spawn);
+    this.flagCheckpoints.push({ position: spawn, material: flagMaterial, active: false });
+    platform.onFrogStep = (_dt, frog) => {
+      if (spawn.y > frog.lastCheckpoint.y + 1) frog.setCheckpoint(spawn);
+    };
+    this.platforms.push(platform);
+    return platform;
+  }
+
+  buildUpperRoute() {
+    const rest = this.addRouteCheckpoint(new THREE.Vector3(0, 40.1, 11.5), 'Descanso del tronco');
+    this.upperRoute.push({ platform: rest, position: rest.mesh.position.clone(), type: 'checkpoint', section: 0 });
+    const clusters = new Map();
+    ROUTE_LAYOUT.forEach(([type, height, angle, radius, options], i) => {
+      const position = new THREE.Vector3(Math.sin(angle) * radius, height, Math.cos(angle) * radius);
+      const settings = { ...options };
+      if (settings.group) {
+        if (!clusters.has(settings.group)) {
+          const cluster = new CollapseCluster(settings.delay);
+          cluster.name = settings.group; clusters.set(settings.group, cluster); this.collapseClusters.push(cluster);
+        }
+        settings.cluster = clusters.get(settings.group);
+      }
+      const platform = type === 'checkpoint'
+        ? this.addRouteCheckpoint(position, `Descanso a ${Math.round(height)} m`)
+        : new RoutePlatform(this.scene, position, type, angle, settings);
+      if (type !== 'checkpoint') {
+        this.platforms.push(platform);
+        if (type !== 'safe') this.dynamicPlatforms.push(platform);
+      }
+      const section = height < 62 ? 0 : height < 82 ? 1 : 2;
+      this.upperRoute.push({ platform, position: position.clone(), type, section, group: options.group || null });
+      // Semillas doradas indican por dónde saltar; las balsas las llevan consigo.
+      for (const offset of [-.6, .6]) {
+        const coin = new Coin(this.scene, position.clone().add(new THREE.Vector3(offset, 1.05, 0)));
+        if (type === 'moving') coin.carrier = platform;
+        this.coins.push(coin);
+      }
+      if (type === 'moving') {
+        // Un ancla permite recuperar un salto corto y también ofrece un atajo experto.
+        this.anchors.push(new TongueAnchor(this.scene, position.clone().add(new THREE.Vector3(0, 5.0, 0))));
+      }
+      if (type === 'safe' || type === 'checkpoint') {
+        const lantern = new THREE.Group();
+        lantern.position.copy(position).add(new THREE.Vector3(Math.cos(angle) * 1.7, .2, -Math.sin(angle) * 1.7));
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(.06, .1, 1.8, 5),
+          new THREE.MeshLambertMaterial({ color: 0x5a4831 }));
+        post.position.y = .9; lantern.add(post);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(.35, .45, .35), new THREE.MeshBasicMaterial({ color: 0xffd98d }));
+        box.position.y = 1.9; lantern.add(box);
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffbd66,
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        halo.position.y = 1.9; halo.scale.set(2.5, 2.5, 1); lantern.add(halo); this.scene.add(lantern);
+        this.bugs.push(new SwampFly(this.scene, position.clone().add(new THREE.Vector3(0, 1.6, 1.5))));
+      }
+    });
+    this.bugs.filter(bug => bug.center.y === 42).forEach(bug => {
+      bug.center.y = WORLD.SUMMIT_Y + 1.2; bug.position.copy(bug.center);
+    });
   }
 
   buildIndustrialDetails() {
@@ -436,14 +556,7 @@ export class Level {
     slime.position.set(9.8, 10, 0);
     this.scene.add(slime);
 
-    const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 0.2), new THREE.MeshLambertMaterial({ color: 0x333333 }));
-    signPost.position.set(3.5, 3.2, 13.0);
-    this.scene.add(signPost);
 
-    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.4, 0.15), pipeMat);
-    signBoard.position.set(3.5, 4.2, 13.0);
-    signBoard.rotation.y = -0.3;
-    this.scene.add(signBoard);
   }
 
   populateBugs() {
@@ -903,38 +1016,12 @@ export class Level {
     });
   }
 
-  buildTestPortals() {
-    // 1. Portal en la BASE (junto al hongo de inicio en x=4.5, z=11.0)
-    const basePortalPos = new THREE.Vector3(4.5, 1.2, 11.0);
-    const summitDestPos = new THREE.Vector3(0, 41.2, 5.0);
-    const basePortal = new TestPortal(
-      this.scene,
-      basePortalPos,
-      summitDestPos,
-      'PORTAL CIMA 🚀',
-      0x9b59b6 // Púrpura místico
-    );
-    this.portals.push(basePortal);
-    this.platforms.push(createCylinderPlatform(basePortal.padMesh, 1.6, 0.3));
-
-    // 2. Portal en la CIMA (en el perímetro de la arena para volver a la base si se desea)
-    const summitPortalPos = new THREE.Vector3(5.8, 40.8, 3.5);
-    const baseDestPos = new THREE.Vector3(0, 1.8, 11.0);
-    const summitPortal = new TestPortal(
-      this.scene,
-      summitPortalPos,
-      baseDestPos,
-      'PORTAL BASE 🍄',
-      0x00ff88 // Verde esmeralda
-    );
-    this.portals.push(summitPortal);
-    this.platforms.push(createCylinderPlatform(summitPortal.padMesh, 1.6, 0.3));
-  }
-
   update(dt, frog, hud = null, input = null) {
     this.forestArt?.update(dt);
     this.tiltingLeaves.forEach(leaf => leaf.update(dt));
     this.hangingPlatforms.forEach(p => p.update(dt));
+    this.collapseClusters.forEach(cluster => cluster.update(dt));
+    this.dynamicPlatforms.forEach(p => p.update(dt));
     this.anchors.forEach(a => a.update(dt));
 
     // Actualizar portales de testeo
@@ -977,7 +1064,15 @@ export class Level {
       }
     }
 
+    this.flagCheckpoints.forEach(checkpoint => {
+      const active = frog.lastCheckpoint.y >= checkpoint.position.y - .1;
+      if (active !== checkpoint.active) {
+        checkpoint.active = active;
+        checkpoint.material.color.setHex(active ? 0x76ff9f : 0xffd66b);
+      }
+    });
     this.checkpoints.forEach(cp => {
+      if (cp === this.summitCheckpoint || this.flagCheckpoints.some(checkpoint => checkpoint.position === cp)) return;
       if (frog.position.distanceTo(cp) < 3.2 && cp.y > frog.lastCheckpoint.y + 1) {
         frog.setCheckpoint(cp);
       }

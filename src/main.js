@@ -1,3 +1,4 @@
+import { WORLD } from './world-config.js';
 import * as THREE from 'three';
 import { audio } from './audio.js';
 import { InputManager } from './input.js';
@@ -8,12 +9,17 @@ import { ThirdPersonCamera } from './camera.js';
 import { ParticleSystem } from './particles.js';
 import { HUD } from './hud.js';
 import { CinematicIntro } from './cinematic.js';
+import { TitleRoutine } from './title-routine.js';
+import { DeathSequence } from './death-sequence.js';
+import { VictoryCelebration } from './victory-celebration.js';
 import { SummitCutscene } from './summit-cutscene.js';
+
+const BOSS_DEFEAT_DELAY = 2;
 
 class Game {
   constructor() {
     this.container = document.getElementById('canvas-container');
-    this.state = 'start'; // 'start' | 'cinematic' | 'playing' | 'gameover' | 'victory'
+    this.state = 'start'; // 'start' | 'cinematic' | 'playing' | 'boss-defeat' | 'dying' | 'gameover' | 'victory'
 
     this.scene = null;
     this.camera = null;
@@ -78,9 +84,10 @@ class Game {
     this.level = new Level(this.scene);
     this.player = new Player(this.scene, this.particles);
     this.player.mesh.position.copy(this.player.position);
-    this.boss = new BossBugZapper(this.scene, new THREE.Vector3(0, 40.5, 0), this.particles);
+    this.boss = new BossBugZapper(this.scene, new THREE.Vector3(0, WORLD.BOSS_Y, 0), this.particles);
     this.tpCamera = new ThirdPersonCamera(this.camera, this.player);
     this.tpCamera.resetPosition();
+    this.titleRoutine = new TitleRoutine(this.player, this.camera);
 
     window.addEventListener('resize', () => this.onWindowResize());
   }
@@ -131,6 +138,8 @@ class Game {
     // 1. Botón JUGAR
     if (startBtn) {
       startBtn.onclick = () => {
+        this.titleRoutine?.dispose();
+        this.titleRoutine = null;
         audio.init();
         audio.playMenuSelect();
         document.getElementById('start-screen').style.display = 'none';
@@ -321,22 +330,24 @@ class Game {
   }
 
   warpPlayer() {
-    if (!this.player) return;
+    if (!this.player || this.state !== 'playing') return;
     const warpBtn = document.getElementById('btn-warp');
-    const toSummit = this.player.position.y < 30;
+    const toSummit = this.player.position.y < WORLD.TRUNK_HEIGHT - 10;
 
     if (toSummit) {
       // Teletransportar directamente a la cima frente a la arena del jefe
-      this.player.position.set(0, 41.2, 5.0);
+      this.player.position.set(0, WORLD.SUMMIT_Y + .4, 5.0);
       this.player.prevPosition.copy(this.player.position);
       this.player.velocity.set(0, 0, 0);
-      this.player.lastCheckpoint.set(0, 41.2, 5.0);
+    this.player.platformImpulse.set(0, 0, 0);
+      this.player.lastCheckpoint.set(0, WORLD.SUMMIT_Y + .4, 5.0);
       if (warpBtn) warpBtn.textContent = '🌀 PORTAL: BASE';
     } else {
       // Teletransportar de vuelta a la base del pantano
       this.player.position.set(0, 1.8, 11.0);
       this.player.prevPosition.copy(this.player.position);
       this.player.velocity.set(0, 0, 0);
+    this.player.platformImpulse.set(0, 0, 0);
       this.player.lastCheckpoint.set(0, 1.6, 11.0);
       if (warpBtn) warpBtn.textContent = '🌀 PORTAL: CIMA';
     }
@@ -349,6 +360,7 @@ class Game {
     audio.playTongueShoot();
     audio.play1Up();
 
+    this.player.fallPeakY = this.player.position.y;
     if (this.tpCamera) {
       this.tpCamera.resetPosition();
     }
@@ -358,26 +370,112 @@ class Game {
     this.camera.aspect = window.innerWidth / window.innerHeight;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.celebration?.resize(this.camera.aspect);
+    this.deathSequence?.resize(this.camera.aspect);
   }
 
-  restartGame() {
+  beginDeath() {
+    this.state = 'dying';
+    document.exitPointerLock?.();
+    this.hud.dialogueBox.style.display = 'none';
+    this.hud.gameOverScreen.style.display = 'none';
+    document.body.classList.add('is-dying');
+    audio.setTrack('gameover');
+    this.deathSequence = new DeathSequence(this.player, this.camera.aspect);
+  }
+
+  beginBossDefeat() {
+    this.state = 'boss-defeat';
+    this.bossDefeatTime = 0;
+    this.bossDefeatStartedAt = performance.now();
+    this.player.mesh.visible = true;
+    this.player.tongueState = 'idle';
+    this.player.tongueMesh.visible = false;
+    document.exitPointerLock?.();
+    this.hud.dialogueBox.style.display = 'none';
+  }
+
+  startVictory() {
+    if (this.state === 'victory') return;
+    this.state = 'victory';
+    document.exitPointerLock?.();
+    this.hud.dialogueBox.style.display = 'none';
+    document.body.classList.add('is-victory');
+    this.celebration = new VictoryCelebration(this.player, this.camera.aspect);
+    audio.init();
+    audio.setTrack('victory');
+  }
+
+  restartGame({ fromCheckpoint = false } = {}) {
+    const spawn = fromCheckpoint ? this.player.lastCheckpoint.clone() : new THREE.Vector3(0, 1.6, 11);
+    this.deathSequence?.dispose();
+    this.deathSequence = null;
+    document.body.classList.remove('is-dying');
+    this.hud.gameOverScreen.style.display = 'none';
+    this.bossDefeatTime = 0;
+    this.celebration?.dispose();
+    this.celebration = null;
+    document.body.classList.remove('is-victory');
+    this.hud.victoryScreen.style.display = 'none';
+    audio.setTrack(spawn.y >= WORLD.TRUNK_HEIGHT - 2 ? 'boss' : spawn.y > 18 ? 'industrial' : 'jungle');
     this.player.lives = 3;
-    this.player.bugsEaten = 0;
-    this.player.coins = 0;
-    this.player.position.set(0, 1.6, 10);
+    if (!fromCheckpoint) {
+      this.player.bugsEaten = 0;
+      this.player.coins = 0;
+      this.level.coins.forEach(coin => {
+        coin.alive = true;
+        coin.mesh.visible = true;
+        coin.mesh.position.copy(coin.basePos);
+        this.scene.add(coin.mesh);
+      });
+      this.level.bugs.forEach(bug => {
+        bug.alive = true;
+        bug.mesh.visible = true;
+        bug.position.copy(bug.center);
+        bug.mesh.position.copy(bug.center);
+        if (bug.type === 'wasp') bug.state = 'patrol';
+      });
+    }
+    this.player.position.copy(spawn);
+    this.player.fallPeakY = spawn.y;
+    this.player.fallDamageUnlocked = fromCheckpoint && (this.player.fallDamageUnlocked || spawn.y >= WORLD.FIRST_CHECKPOINT_Y);
+    this.player.fallDamageFlash = 0;
+    this.level.dynamicPlatforms.forEach(platform => platform.reset());
+    this.player.prevPosition.copy(this.player.position);
+    this.player.mesh.position.copy(this.player.position);
+    this.player.mesh.visible = true;
+    this.player.invulnerableTimer = fromCheckpoint ? 1.8 : 0;
+    this.player.tongueState = 'idle';
+    this.player.tongueMesh.visible = false;
+    this.player.isSwingingBoss = false;
+    this.player.currentBoss = null;
+    this.player.isChargingJump = false;
+    this.player.chargeTime = 0;
     this.player.velocity.set(0, 0, 0);
-    this.player.lastCheckpoint.set(0, 1.6, 10);
+    this.player.platformImpulse.set(0, 0, 0);
+    this.player.lastCheckpoint.copy(spawn);
+    this.player.isGrounded = false;
+    this.player.wasGrounded = false;
+    this.player.coyoteTime = 0;
+    this.player.jumpBuffer = 0;
     this.player.setSleepingPose(false);
     this.player.setAngryPose(true);
     this.tpCamera.resetPosition();
     this.boss.hp = 3;
     this.boss.phase = 1;
     this.boss.state = 'idle';
+    this.boss.timer = 0;
+    this.boss.subTimer = 0;
+    this.boss.velocity.set(0, 0, 0);
+    this.boss.shockwaves.forEach(wave => wave.dispose());
+    this.boss.shockwaves = [];
     this.boss.mesh.visible = true;
     this.boss.mesh.scale.set(1, 1, 1);
     this.boss.mesh.position.copy(this.boss.arenaCenter);
-    this.dialogueTriggeredMid = false;
-    this.dialogueTriggeredBoss = false;
+    if (!fromCheckpoint) {
+      this.dialogueTriggeredMid = false;
+      this.dialogueTriggeredBoss = false;
+    }
     if (this.summitCutscene) {
       this.summitCutscene.finish();
       this.summitCutscene = null;
@@ -390,7 +488,46 @@ class Game {
 
     const dt = Math.min(this.clock.getDelta(), 0.08);
     document.body.classList.toggle('is-playing', this.state === 'playing');
+    document.body.classList.toggle('is-start', this.state === 'start');
     this.input.updateGamepad();
+
+    if ((this.state === 'dying' || this.state === 'gameover') && this.deathSequence) {
+      this.deathSequence.update();
+      const song = audio.musicElement;
+      // Espera la pose final y el cierre musical; un fallo de carga no bloquea reintentar.
+      if (this.state === 'dying' && this.deathSequence.time >= 2.65 &&
+          (song?.ended || song?.error || this.deathSequence.time >= 6)) {
+        this.state = 'gameover';
+        this.hud.showGameOver(
+          () => this.restartGame(),
+          () => this.restartGame({ fromCheckpoint: true })
+        );
+      }
+      this.renderer.render(this.deathSequence.scene, this.deathSequence.camera);
+      this.input.resetOneShots();
+      return;
+    }
+
+    if (this.state === 'boss-defeat') {
+      // Conserva la arena y actualiza las explosiones antes de pasar al baile.
+      this.bossDefeatTime = (performance.now() - this.bossDefeatStartedAt) / 1000;
+      this.particles.update(dt);
+      this.level.forestArt?.update(dt);
+      this.renderer.render(this.scene, this.camera);
+      if (this.bossDefeatTime >= BOSS_DEFEAT_DELAY) this.startVictory();
+      this.input.resetOneShots();
+      return;
+    }
+
+    if (this.state === 'victory' && this.celebration) {
+      this.celebration.update(dt);
+      if (this.celebration.time >= 8 && this.hud.victoryScreen.style.display !== 'flex') {
+        this.hud.showVictory(() => this.restartGame());
+      }
+      this.renderer.render(this.celebration.scene, this.celebration.camera);
+      this.input.resetOneShots();
+      return;
+    }
 
     if (this.state === 'paused') {
       this.renderer.render(this.scene, this.camera);
@@ -400,8 +537,7 @@ class Game {
 
     if (this.state === 'start') {
       this.level.forestArt?.update(dt);
-      this.player.animTime += dt * 8;
-      this.player.updateAnimation(dt, this.input);
+      this.titleRoutine?.update(dt);
     }
     if (this.state === 'cinematic' && this.cinematic) {
       this.particles.update(dt);
@@ -440,19 +576,20 @@ class Game {
 
       const warpBtn = document.getElementById('btn-warp');
       if (warpBtn) {
-        const toSummit = height < 30;
+        const toSummit = height < WORLD.TRUNK_HEIGHT - 10;
         const targetLabel = toSummit ? '🌀 PORTAL: CIMA' : '🌀 PORTAL: BASE';
         if (warpBtn.textContent !== targetLabel) {
           warpBtn.textContent = targetLabel;
         }
       }
 
-      const isBossActive = this.dialogueTriggeredBoss || height >= 40.2;
-      if (isBossActive && height >= 32) {
+      const reachedSummit = height >= WORLD.SUMMIT_Y - .1 && this.player.isGrounded;
+      const isBossActive = this.dialogueTriggeredBoss || reachedSummit;
+      if (isBossActive && height >= WORLD.TRUNK_HEIGHT - 2) {
         audio.setTrack('boss');
         this.boss.update(dt, this.player, this.tpCamera, this.input);
 
-        if (!this.dialogueTriggeredBoss && height >= 40.2) {
+        if (!this.dialogueTriggeredBoss && reachedSummit) {
           this.dialogueTriggeredBoss = true;
           this.summitCutscene = new SummitCutscene(
             this.scene,
@@ -479,10 +616,6 @@ class Game {
           }
         }
 
-        if (this.boss.state === 'defeated') {
-          this.state = 'victory';
-          this.hud.showVictory(() => this.restartGame());
-        }
       } else if (height > 18) {
         audio.setTrack('industrial');
         if (!this.dialogueTriggeredMid) {
@@ -496,9 +629,16 @@ class Game {
         audio.setTrack('jungle');
       }
 
+      if (this.boss.state === 'defeated') {
+        this.beginBossDefeat();
+        this.input.resetOneShots();
+        return;
+      }
+
       if (this.player.lives <= 0) {
-        this.state = 'gameover';
-        this.hud.showGameOver(() => this.restartGame());
+        this.beginDeath();
+        this.input.resetOneShots();
+        return;
       }
 
       this.hud.update(this.player, this.level, this.boss);

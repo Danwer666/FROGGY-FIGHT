@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { audio } from './audio.js';
 
 export class Coin {
   constructor(scene, position) {
@@ -45,6 +44,10 @@ export class Coin {
     this.time += dt * 3.2;
     // Giro continuo sobre su eje Y
     this.mesh.rotation.y += dt * 3.6;
+    if (this.carrier) {
+      this.mesh.position.x = this.basePos.x + this.carrier.mesh.position.x - this.carrier.home.x;
+      this.mesh.position.z = this.basePos.z + this.carrier.mesh.position.z - this.carrier.home.z;
+    }
     // Levitación suave arriba y abajo
     this.mesh.position.y = this.basePos.y + Math.sin(this.time) * 0.18;
 
@@ -56,9 +59,9 @@ export class Coin {
   }
 
   collect(player) {
+    if (!this.alive) return;
     this.alive = false;
     this.scene.remove(this.mesh);
-    audio.playCoin();
 
     // Efecto de chispas doradas
     if (player.particles) {

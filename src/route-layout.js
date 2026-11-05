@@ -1,0 +1,35 @@
+// Encuentros diseñados: no se espacian todos igual ni exigen la misma acción.
+export const ROUTE_STAGES = [
+  { name: 'El puente de las tres hojas', from: 40, to: 62 },
+  { name: 'Las balsas de lianas', from: 62, to: 82 },
+  { name: 'La carrera de la copa', from: 82, to: 96 },
+];
+
+export const ROUTE_LAYOUT = [
+  ['gust', 42.1, -.32, 12.1, { w: 4.4, d: 3.8 }],
+  ['crumble', 44.1, -.58, 12.3, { group: 'rush-1', delay: 3.4, w: 3.8, d: 3.2 }],
+  ['crumble', 44.7, -.80, 12.3, { group: 'rush-1', delay: 3.4, w: 3.8, d: 3.2 }],
+  ['crumble', 45.3, -1.02, 12.3, { group: 'rush-1', delay: 3.4, w: 3.8, d: 3.2 }],
+  ['safe', 47.8, -1.28, 12.3, { w: 4.6, d: 3.8 }],
+  ['moving', 50.0, -1.82, 16, { amplitude: 2.8, speed: .72, w: 4.4, d: 3.6 }],
+  ['safe', 52.5, -2.34, 12.4, { w: 4.6, d: 3.8 }],
+  ['spikes', 54.7, -2.62, 12.2, {}],
+  ['spring', 56.6, -2.88, 12.3, { w: 4.4, d: 3.8 }],
+  ['checkpoint', 62.2, -3.20, 12.2, {}],
+  ['gust', 64.6, -3.52, 12.4, { w: 4.4, d: 3.8 }],
+  ['crumble', 66.8, -3.78, 12.4, { group: 'rush-2', delay: 2.9, w: 3.6, d: 3.1 }],
+  ['crumble', 67.4, -4.00, 12.4, { group: 'rush-2', delay: 2.9, w: 3.6, d: 3.1 }],
+  ['crumble', 68.0, -4.22, 12.4, { group: 'rush-2', delay: 2.9, w: 3.6, d: 3.1 }],
+  ['moving', 70.5, -4.78, 16, { amplitude: 3.0, speed: .78, w: 4.2, d: 3.5 }],
+  ['safe', 73, -5.30, 12.3, { w: 4.5, d: 3.7 }],
+  ['spikes', 75.2, -5.58, 12.2, {}],
+  ['spring', 77, -5.86, 12.2, { w: 4.4, d: 3.8 }],
+  ['checkpoint', 82.5, -6.18, 12, {}],
+  ['moving', 84.8, -6.74, 16.4, { amplitude: 3.2, speed: .86, w: 4.2, d: 3.5 }],
+  ['gust', 87.2, -7.28, 12.4, { w: 4.3, d: 3.6 }],
+  ['crumble', 89.2, -7.54, 12.3, { group: 'rush-3', delay: 2.55, w: 3.4, d: 3.0 }],
+  ['crumble', 89.8, -7.76, 12.3, { group: 'rush-3', delay: 2.55, w: 3.4, d: 3.0 }],
+  ['crumble', 90.4, -7.98, 12.3, { group: 'rush-3', delay: 2.55, w: 3.4, d: 3.0 }],
+  ['spikes', 92.4, -8.26, 12.1, {}],
+  ['safe', 94.2, -8.58, 11.7, { w: 4.6, d: 3.8 }],
+];

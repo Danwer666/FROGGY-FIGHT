@@ -14,6 +14,18 @@ La imagen de abajo es un concepto IA v2 preparado para orientar el pulido. No es
 
 [Abrir el concepto v2](docs/evidence/art/frogbert-concepto-v2-pato-lemus.png).
 
+## Ruta de 96 metros
+
+La subida original conserva checkpoints de 14 y 27 m. Desde 40 m, tres tramos —puente de las tres hojas, balsas de lianas y carrera de la copa— conducen a la copa del árbol, a 96.8 m; la ruta superior guarda progreso cerca de 40, 63 y 83 m, y en la cima.
+
+El puente de tres hojas comparte una cuenta atrás: al pisar una, las tres empiezan a desmoronarse. Las balsas de lianas se alejan del tronco y oscilan; espera una fase cercana al punto de salida o al siguiente apoyo antes de saltar.
+
+Los hongos rebotadores lanzan a Frogbert a 22 m/s y hacen posibles los saltos verticales de 5.6 m hacia los checkpoints de 63 y 83 m. También hay superficies seguras, ráfagas, pinchos y un salto final a la copa.
+
+Tras activar el primer checkpoint, caer más de 8 m quita una vida; desde 16 m quita dos y desde 28 m, tres. Una caída de 5 m no causa daño; la lengua anclada permite balancearse y reinicia el registro de caída.
+
+«Continúa» conserva el checkpoint, las monedas y los bichos; «Desde cero» reinicia el progreso.
+
 ## Para continuar
 
 - [Hoja de ruta y objetivo visual/gameplay](docs/roadmap.md)

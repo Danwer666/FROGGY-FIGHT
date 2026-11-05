@@ -1,3 +1,4 @@
+import { WORLD, trunkRadiusAt } from './world-config.js';
 import * as THREE from 'three';
 import { Textures } from './textures.js';
 import { paintedTexture } from './ps2-art.js';
@@ -13,6 +14,7 @@ export class Player {
     this.position = new THREE.Vector3(0, 1.6, 11);
     this.prevPosition = this.position.clone();
     this.velocity = new THREE.Vector3();
+    this.platformImpulse = new THREE.Vector3();
     this.speed = 10.5;
     this.jumpForce = 13.8;
     this.gravity = -32;
@@ -43,6 +45,10 @@ export class Player {
     this.totalBugsForLife = 20;
     this.lastCheckpoint = new THREE.Vector3(0, 1.6, 11);
     this.invulnerableTimer = 0;
+    this.fallPeakY = this.position.y;
+    this.fallDamageUnlocked = false;
+    this.fallDamageFlash = 0;
+    this.lastFallDamage = 0;
 
     // Componentes visuales estilo Conker / N64
     this.modelContainer = null;
@@ -237,7 +243,10 @@ export class Player {
       return;
     }
 
+    this.prevPosition.copy(this.position);
     this.animTime += dt * 8;
+    this.fallDamageFlash = Math.max(0, this.fallDamageFlash - dt);
+    if (this.lastCheckpoint.y >= WORLD.FIRST_CHECKPOINT_Y) this.fallDamageUnlocked = true;
     if (this.invulnerableTimer > 0) {
       this.invulnerableTimer -= dt;
       this.mesh.visible = Math.floor(this.invulnerableTimer * 15) % 2 === 0;
@@ -252,6 +261,7 @@ export class Player {
       this.handleBossSwing(dt, boss, input);
     } else if (this.tongueState === 'attached') {
       this.handleTongueSwing(dt, input);
+      this.fallPeakY = this.position.y;
     } else {
       this.handleMovement(dt, input);
       this.handleJump(dt, input, camera);
@@ -289,9 +299,10 @@ export class Player {
     }
 
     this.velocity.y += this.gravity * dt;
-    this.position.x += this.velocity.x * dt;
+    this.position.x += (this.velocity.x + this.platformImpulse.x) * dt;
     this.position.y += this.velocity.y * dt;
-    this.position.z += this.velocity.z * dt;
+    this.position.z += (this.velocity.z + this.platformImpulse.z) * dt;
+    this.platformImpulse.multiplyScalar(Math.exp(-dt * 2.6));
   }
 
   handleJump(dt, input, camera) {
@@ -624,10 +635,10 @@ export class Player {
   }
 
   handleCollisions(dt, platforms, camera) {
+    this.fallPeakY = Math.max(this.fallPeakY, this.position.y, this.prevPosition.y);
     // 1. Colisión sólida contra el tronco central del árbol (cilindro cónico)
-    if (this.position.y < 40.2) {
-      const t = Math.min(Math.max(this.position.y / 40.0, 0), 1.0);
-      const trunkRadius = 10.5 - t * 2.0;
+    if (this.position.y < WORLD.TRUNK_HEIGHT + .2) {
+      const trunkRadius = trunkRadiusAt(this.position.y);
       const distXZ = Math.hypot(this.position.x, this.position.z);
       const minTrunkDist = trunkRadius + 0.35;
       if (distXZ < minTrunkDist && distXZ > 0.001) {
@@ -654,6 +665,7 @@ export class Player {
 
     platforms.forEach(p => {
       if (p.isWalkable === false) return;
+      if (p.supportsFoot && !p.supportsFoot(this.position, footRadius)) return;
 
       const box = p.getBounds ? p.getBounds() : (p.box || (p.box = new THREE.Box3().setFromObject(p.mesh)));
       
@@ -665,6 +677,7 @@ export class Player {
         this.position.z <= box.max.z + footRadius
       ) {
         const topY = box.max.y;
+        if (p.requiresLanding && this.prevPosition.y < topY - .22) return;
         const dy = this.position.y - topY;
         const fallStep = Math.max(0.65, Math.abs(this.velocity.y * dt) + 0.35);
 
@@ -684,6 +697,18 @@ export class Player {
       this.velocity.y = 0;
       this.isGrounded = true;
 
+      const fallDrop = this.fallPeakY - bestGroundY;
+      this.fallPeakY = bestGroundY;
+      if (!this.wasGrounded && this.fallDamageUnlocked && previousVy < -12 && fallDrop > WORLD.FALL_SAFE_DROP) {
+        const damage = fallDrop >= 28 ? 3 : fallDrop >= 16 ? 2 : 1;
+        if (this.takeHit(null, damage)) {
+          this.lastFallDamage = damage;
+          this.fallDamageFlash = 1.8;
+          camera?.addTrauma(.55);
+          this.particles?.spawnShockwave(this.position, 0xe76b55);
+        }
+      }
+
       // Impacto de aterrizaje
       if (!this.wasGrounded) {
         if (previousVy < -4) {
@@ -698,7 +723,7 @@ export class Player {
         }
 
         // Si el jugador pulsó salto en el aire justo antes de aterrizar (Jump Buffering)
-        if (this.jumpBuffer > 0) {
+        if (this.jumpBuffer > 0 && this.lives > 0) {
           this.velocity.y = this.jumpForce * 0.95;
           this.isGrounded = false;
           this.jumpBuffer = 0;
@@ -722,6 +747,7 @@ export class Player {
   }
 
   collectCoin() {
+    audio.playCoin();
     this.coins++;
     if (this.coins % 10 === 0) {
       this.lives++;
@@ -729,9 +755,9 @@ export class Player {
     }
   }
 
-  takeHit(knockbackDir = null) {
+  takeHit(knockbackDir = null, damage = 1) {
     if (this.invulnerableTimer > 0) return false;
-    this.lives--;
+    this.lives = Math.max(0, this.lives - damage);
     audio.playHurt();
     this.invulnerableTimer = 1.6;
     this.tongueState = 'idle';
@@ -748,18 +774,16 @@ export class Player {
       this.velocity.y = Math.max(this.velocity.y, 4.5);
     }
 
-    // Solo vuelve al checkpoint cuando se queda sin vidas (muere)
-    if (this.lives <= 0) {
-      this.respawnAtCheckpoint();
-    }
     return true;
   }
 
   respawnAtCheckpoint() {
-    this.lives--;
+    this.lives = Math.max(0, this.lives - 1);
     audio.playHurt();
     this.position.copy(this.lastCheckpoint);
     this.prevPosition.copy(this.lastCheckpoint);
+    this.fallPeakY = this.position.y;
+    this.platformImpulse.set(0, 0, 0);
     this.velocity.set(0, 0, 0);
     this.invulnerableTimer = 1.8;
     this.tongueState = 'idle';
@@ -768,6 +792,7 @@ export class Player {
 
   setCheckpoint(pos) {
     this.lastCheckpoint.copy(pos);
+    if (pos.y >= WORLD.FIRST_CHECKPOINT_Y) this.fallDamageUnlocked = true;
     audio.playCheckpoint();
     if (this.particles) {
       this.particles.spawnSparks(pos, 15);
@@ -892,6 +917,7 @@ export class Player {
     const checkRadius = 0.55;
 
     platforms.forEach(p => {
+      if (p.isWalkable === false || (p.supportsFoot && !p.supportsFoot(this.position, checkRadius))) return;
       const box = p.getBounds ? p.getBounds() : (p.box || (p.box = new THREE.Box3().setFromObject(p.mesh)));
       if (
         this.position.x >= box.min.x - checkRadius &&

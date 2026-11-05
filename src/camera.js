@@ -1,3 +1,4 @@
+import { WORLD, trunkRadiusAt } from './world-config.js';
 import * as THREE from 'three';
 
 function lerpAngle(current, target, factor) {
@@ -93,7 +94,7 @@ export class ThirdPersonCamera {
 
     // 2. Determinar ángulo deseado de cámara (Modo Órbita Inteligente alrededor del Tronco)
     let desiredYaw;
-    if (targetY < 38.0) {
+    if (targetY < WORLD.TRUNK_HEIGHT + .2) {
       // En el tronco: órbita cilíndrica natural. La cámara se sitúa radialmente detrás de Froggy.
       const playerOrbitAngle = Math.atan2(targetPos.x, targetPos.z);
       desiredYaw = playerOrbitAngle + this.manualYaw;
@@ -134,9 +135,8 @@ export class ThirdPersonCamera {
     );
 
     // 5. Prevención de colisión con el tronco central y anti-oclusión
-    if (idealCamPos.y < 39.0) {
-      const t = Math.min(Math.max(idealCamPos.y / 40.0, 0), 1.0);
-      const currentTrunkRadius = 10.5 - t * 2.0;
+    if (targetPos.y < WORLD.TRUNK_HEIGHT + .2) {
+      const currentTrunkRadius = trunkRadiusAt(idealCamPos.y);
       const minCamRadius = currentTrunkRadius + 1.2;
 
       // Comprobación A: ¿La cámara misma está dentro del tronco?

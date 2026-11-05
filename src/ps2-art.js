@@ -1,3 +1,4 @@
+import { WORLD } from './world-config.js';
 import * as THREE from 'three';
 
 // Small, deterministic painted textures; shared across the scene.
@@ -46,7 +47,7 @@ export function glowTexture() {
 
 export function dressTrunk(mesh) {
   // All relief stays inside the existing circular collision envelope.
-  const geo=new THREE.CylinderGeometry(8.5,10.5,40,32,12).toNonIndexed();
+  const geo=new THREE.CylinderGeometry(8.5,10.5,WORLD.TRUNK_HEIGHT,32,20).toNonIndexed();
   const p=geo.attributes.position, colors=[];
   const shade=new THREE.Color();
   for(let i=0;i<p.count;i++) {
@@ -66,7 +67,7 @@ export function dressPlatforms(platforms) {
   const bandMat=new THREE.MeshLambertMaterial({color:0xc2914b,flatShading:true});
   for(const p of platforms) {
     const m=p.mesh;
-    if(!m?.isMesh || m.geometry.type!=='CylinderGeometry' || m.position.y>39) continue;
+    if(!m?.isMesh || m.geometry.type!=='CylinderGeometry' || m.position.y>WORLD.TRUNK_HEIGHT-1) continue;
     const {radiusTop:r,height:h}=m.geometry.parameters;
     if(r<3 || r>4) continue;
     const skirt=new THREE.Mesh(new THREE.CylinderGeometry(r*.99,r*.72,.85,12),edgeMat);

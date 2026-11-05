@@ -1,3 +1,4 @@
+import { WORLD } from './world-config.js';
 import * as THREE from 'three';
 import { Textures } from './textures.js';
 import { audio } from './audio.js';
@@ -209,7 +210,7 @@ export class BossShockwave {
 
 // JEFE TALABOT TITÁN - PELEA ESTILO SUPER MARIO 64 (MARIO VS BOWSER)
 export class BossTalabotTitan {
-  constructor(scene, arenaCenter = new THREE.Vector3(0, 38.8, 0), particles = null) {
+  constructor(scene, arenaCenter = new THREE.Vector3(0, WORLD.BOSS_Y, 0), particles = null) {
     this.scene = scene;
     this.particles = particles;
     this.arenaCenter = arenaCenter.clone();

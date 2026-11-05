@@ -201,7 +201,7 @@ export class CinematicIntro {
     if (this.hud) {
       this.hud.showDialogue(
         'FROGBERT',
-        'Zzz... Zzz... Qué sabrosa siesta en lo alto del Árbol Sagrado... Zzz...',
+        'Zzz... Zzz... Qué sabrosa siesta aqui ando agusto a la bestia... Zzz...',
         null,
         () => this.advanceToWakeUp()
       );
@@ -407,7 +407,7 @@ export class CinematicIntro {
       if (this.hud && this.time > 4.2) {
         this.hud.showDialogue(
           'FROGBERT',
-          '¿¡EH...!? ¿¡Qué es ese ruido estridente?! ¿¡Quiénes son ustedes y qué hacen en mi árbol?!',
+          '¿¡EH...!? ¿¡Quien chingallos anda haciendo tanto desmadre?! ¿¡A cabron quien chingados eres?!',
           null,
           () => {
             this.time = 6.0;
@@ -437,7 +437,7 @@ export class CinematicIntro {
       if (this.hud) {
         this.hud.showDialogue(
           'PATO LEMUS',
-          '¡CROAK, PEQUEÑA RANA...!\nESTE BOSQUE YA TIENE DUEÑO.\nTALACORP LO HACE MÁS GRANDE... AUNQUE TENGA QUE SECARLO TODO.\n¡Y TÚ ESTÁS DESPEDIDO DE ESTE ÁRBOL!',
+          '¡CROAK, PEQUEÑA RANA...!\nESTE BOSQUE YA TIENE DUEÑO.\nTALACORP LO HACE MÁS GRANDE... AUNQUE TENGA QUE SECARLO TODO.\n¡Y TÚ SAQUESE A VOLAR!',
           null,
           () => {
             this.time = 10.5;
@@ -593,7 +593,7 @@ export class CinematicIntro {
       if (this.hud) {
         this.hud.showDialogue(
           'FROGBERT',
-          '¡GRRR! ¡Maldito Pato Lemus y su corporación TALACORP! ¡Pisotearon mi siesta y me lanzaron desde la copa del árbol! ¡Subiré de vuelta hasta la cima y recuperaré mi hogar!',
+          '¡GRRR! ¡HIJOS DE SU PATA MADREEE! ¡nomas vinieron a madrearme en mi siesta y me mandaron al verdura del árbol! ¡Ahorita va a ver ese hijo de la pata!',
           null,
           () => {
             this.finish();
@@ -621,7 +621,7 @@ export class CinematicIntro {
     if (this.hud) {
       this.hud.showDialogue(
         'FROGBERT',
-        '¿¡EH...!? ¿¡Qué es ese ruido estridente?! ¿¡Quiénes son ustedes y qué hacen en mi árbol?!',
+        '¿¡EH...!? ¿¡Quien chingados es?! ¿¡Quién madres son ustedes?!',
         null,
         () => this.advanceToConfrontation()
       );
@@ -640,7 +640,7 @@ export class CinematicIntro {
     if (this.hud) {
       this.hud.showDialogue(
         'PATO LEMUS',
-        '¡CROAK, PEQUEÑA RANA...!\nESTE BOSQUE YA TIENE DUEÑO.\nTALACORP LO HACE MÁS GRANDE... AUNQUE TENGA QUE SECARLO TODO.\n¡Y TÚ ESTÁS DESPEDIDO DE ESTE ÁRBOL!',
+        '¡CROAK, que pedo rana...!\nESTE BOSQUE YA TIENE DUEÑO.\nTALACORP LO HACE MÁS GRANDE... AUNQUE TENGA QUE SECARLO TODO.\n¡Y TÚ CACHAME ESTA PATADA!',
         null,
         () => this.advanceToKick()
       );
@@ -676,7 +676,7 @@ export class CinematicIntro {
     if (this.hud) {
       this.hud.showDialogue(
         'FROGBERT',
-        '¡GRRR! ¡Maldito Pato Lemus y sus hojalatas de TALACORP! ¡Pisotearon mi siesta y talaron mi bosque sagrado! ¡Subiré hasta la cima de este árbol y le daré su merecido a patadas!',
+        '¡GRRR! ¡HIJO DE TU PATA MADRE, NO SABEN CON QUIEN SE METEN!',
         null,
         () => {
           this.hud.closeDialogue();

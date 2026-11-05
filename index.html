@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>El Ascenso de Frogbert - Aventura en el Árbol Sagrado</title>
+  <title>El Ascenso de Frogbert - Patea a Pato Lemus</title>
   <link rel="icon" type="image/png" href="./assets/frog-pixel-96.png">
   <link rel="stylesheet" href="./src/style.css">
 </head>
@@ -50,7 +50,7 @@
   <!-- Bocadillo de Diálogo estilo Conker -->
   <div id="n64-dialogue-box">
     <div id="dialogue-speaker">PATO LEMUS</div>
-    <div id="dialogue-content">¡Croak! ¡Maldita corporación TALACORP, talaron mi árbol!</div>
+    <div id="dialogue-content">¡Croak JIJO DE TU PATA MADRE! ¡Maldita corporación NARANJA, talaron mi árbol!</div>
     <div class="dialogue-hint">▼</div>
   </div>
 
@@ -197,16 +197,18 @@
     <div class="story-card">
       El bosque necesita tu tenacidad. ¡Caza más bichos para recuperar vidas y cuida tus pasos en las hojas que se inclinan!
     </div>
-    <button class="btn-n64 btn-restart" id="btn-restart">REINTENTAR NIVEL</button>
+    <div class="game-over-actions">
+      <button class="btn-n64" id="btn-continue-checkpoint">CONTINUAR DESDE CHECKPOINT</button>
+      <button class="btn-n64 btn-restart" id="btn-restart">EMPEZAR DESDE CERO</button>
+    </div>
   </div>
 
   <!-- Pantalla de Victoria -->
   <div class="modal-screen" id="victory-screen" style="display: none;">
     <h1 class="n64-logo" style="color: #2ecc71;">¡VICTORIA!<br><span style="font-size: 16px; color: #f1c40f;">EL EXTERMINADOR HA CAÍDO</span></h1>
     <div class="story-card">
-      ¡El robot Bug-Zapper 3000 ha estallado en mil pedazos!<br><br>
-      Desde la cima del tronco talado contemplas el horizonte. A lo lejos, entre la niebla del bosque, una silueta alada remonta el vuelo...<br><br>
-      <i>Próximamente: Nivel 2 - El Halcón contra las Sierras Mecánicas.</i>
+      ¡Lo lograste, Frogbert! El Árbol Tapatio vuelve a respirar.<br>
+      <i>La aventura continuará en el Nivel 2: El Halcón contra las Sierras Mecánicas.</i>
     </div>
     <button class="btn-n64" id="btn-victory-restart">JUGAR DE NUEVO</button>
   </div>

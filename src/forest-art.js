@@ -1,3 +1,4 @@
+import { WORLD } from './world-config.js';
 import * as THREE from 'three';
 import { glowTexture } from './ps2-art.js';
 import { createLemusBanner } from './banner.js';
@@ -10,7 +11,7 @@ export function buildForestAtmosphere(scene) {
   for (let i = 0; i < 22; i++) {
     const angle = i * Math.PI * 2 / 22;
     const radius = 43 + (i % 4) * 8;
-    const height = 42 + (i % 5) * 6;
+    const height = WORLD.TRUNK_HEIGHT + 2 + (i % 5) * 6;
     const tree = new THREE.Mesh(trunkGeometry, bark);
     tree.position.set(Math.sin(angle) * radius, height / 2 - 1, Math.cos(angle) * radius);
     tree.scale.y = height;
@@ -62,7 +63,7 @@ export function buildForestAtmosphere(scene) {
   const color = new THREE.Color();
   for(let i=0;i<180;i++) {
     const angle=i*2.39996, radius=24+(i%13)*2.9;
-    const y=i<110 ? 1+(i%7)*1.5 : 35+(i%9)*2.4;
+    const y=i<110 ? 1+(i%7)*1.5 : WORLD.TRUNK_HEIGHT-5+(i%9)*2.4;
     dummy.position.set(Math.sin(angle)*radius,y,Math.cos(angle)*radius);
     dummy.scale.set(2.4+(i%3),1.4+(i%4)*.4,2.8+(i%5)*.4);
     dummy.rotation.set(i*.3,i*.7,i*.1);dummy.updateMatrix();
@@ -72,7 +73,7 @@ export function buildForestAtmosphere(scene) {
   scene.add(foliage);
   const motesGeo = new THREE.BufferGeometry();
   const positions=[];
-  for(let i=0;i<70;i++){const a=i*2.39996,r=15+i%18;positions.push(Math.sin(a)*r,2+(i*7%40),Math.cos(a)*r);}
+  for(let i=0;i<70;i++){const a=i*2.39996,r=15+i%18;positions.push(Math.sin(a)*r,2+(i*7%WORLD.TRUNK_HEIGHT),Math.cos(a)*r);}
   motesGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   const motes=new THREE.Points(motesGeo,new THREE.PointsMaterial({color:0xffd37b,size:.12,transparent:true,opacity:.7,depthWrite:false}));
   scene.add(motes);

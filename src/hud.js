@@ -1,3 +1,4 @@
+import { WORLD } from './world-config.js';
 import { audio } from './audio.js';
 
 export class HUD {
@@ -79,16 +80,19 @@ export class HUD {
     if (this.altitudeElem) {
       const height = Math.max(0, Math.round(player.position.y));
       let zoneName = "Base del Tronco";
-      if (height >= 40) zoneName = "¡CIMA - ZONA DEL EXTERMINADOR!";
-      else if (height > 32) zoneName = "Ascenso Final a la Cima";
+      if (height >= WORLD.SUMMIT_Y) zoneName = "¡CIMA - ZONA DEL EXTERMINADOR!";
+      else if (height >= 82) zoneName = "La carrera de la copa";
+      else if (height >= 62) zoneName = "Las balsas de lianas";
+      else if (height >= 40) zoneName = "El puente de las tres hojas";
+      else if (height > 32) zoneName = "Camino al Segundo Descanso";
       else if (height > 22) zoneName = "Sector Tuberías TALACORP";
       else if (height > 10) zoneName = "Hojas y Lianas de la Selva";
 
-      this.altitudeElem.textContent = `ALT: ${height}m - ${zoneName}`;
+      this.altitudeElem.textContent = `ALT: ${Math.min(height, WORLD.TRUNK_HEIGHT)}/${WORLD.TRUNK_HEIGHT}m - ${zoneName}${player.fallDamageFlash > 0 ? ` · ¡CAÍDA! −${player.lastFallDamage}` : player.fallDamageUnlocked ? " · Caídas >8m: daño" : ""}`;
     }
 
     // 3. Barra del Jefe si está activo (transform scaleX para 60fps sin reflows)
-    if (boss && boss.state !== 'dormant' && boss.state !== 'defeated' && (player.position.y >= 40.0 || (boss.hp < boss.maxHp && player.position.y >= 35))) {
+    if (boss && boss.state !== 'dormant' && boss.state !== 'defeated' && (player.position.y >= WORLD.TRUNK_HEIGHT || (boss.hp < boss.maxHp && player.position.y >= WORLD.TRUNK_HEIGHT - 5))) {
       this.bossBarContainer.style.display = 'block';
       const ratio = Math.max(0, boss.hp / boss.maxHp);
       this.bossBarFill.style.transform = `scaleX(${ratio})`;
@@ -213,8 +217,13 @@ export class HUD {
     }
   }
 
-  showGameOver(onRestart) {
+  showGameOver(onRestart, onContinue) {
     this.gameOverScreen.style.display = 'flex';
+    const continueBtn = document.getElementById('btn-continue-checkpoint');
+    continueBtn.onclick = () => {
+      this.gameOverScreen.style.display = 'none';
+      if (onContinue) onContinue();
+    };
     const restartBtn = document.getElementById('btn-restart');
     restartBtn.onclick = () => {
       this.gameOverScreen.style.display = 'none';

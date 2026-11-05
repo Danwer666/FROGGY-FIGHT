@@ -1,3 +1,4 @@
+import { WORLD } from './world-config.js';
 import * as THREE from 'three';
 import { TalacorpHelicopter } from './helicopter.js';
 import { audio } from './audio.js';
@@ -22,6 +23,7 @@ export class SummitCutscene {
 
     // 1. Helicóptero corporativo TALACORP
     this.helicopter = new TalacorpHelicopter(this.scene);
+    this.helicopter.startPos.y += WORLD.TRUNK_HEIGHT - 40;
 
     // 2. Modelo 3D de alta fidelidad de Pato Lemus (idéntico a la cinemática de inicio)
     const pato = createPatoLemusModel();
@@ -38,7 +40,7 @@ export class SummitCutscene {
 
     // Posición inicial en la cima del tocón talado
     // Frente del modelo es +Z: rotación Y = 0 mira hacia Frogbert (hacia el sur)
-    this.patoStartPos = new THREE.Vector3(0, 40.8, 1.8);
+    this.patoStartPos = new THREE.Vector3(0, WORLD.TRUNK_HEIGHT + 0.8, 1.8);
     this.patoLemus.position.copy(this.patoStartPos);
     this.patoLemus.scale.set(1.18, 1.18, 1.18);
     this.patoLemus.rotation.set(0, 0.12, 0); // Mirando al sur hacia Frogbert en 3/4
@@ -47,8 +49,8 @@ export class SummitCutscene {
     // 3. Poner al jefe TALABOT TITÁN en modo latente
     if (this.boss) {
       this.boss.state = 'dormant';
-      this.boss.mesh.position.set(2.8, 40.8, -1.2);
-      this.boss.mesh.lookAt(0, 40.8, 6.0);
+      this.boss.mesh.position.set(2.8, WORLD.TRUNK_HEIGHT + 0.8, -1.2);
+      this.boss.mesh.lookAt(0, WORLD.TRUNK_HEIGHT + 0.8, 6.0);
     }
   }
 
@@ -67,8 +69,8 @@ export class SummitCutscene {
       this.phase = 'dialogue';
 
       // Cámara en contrapicado cinematográfico mostrando de frente el rostro y traje de Pato Lemus
-      this.camera.position.lerp(new THREE.Vector3(-0.6, 42.4, 4.6), 0.08);
-      this.camera.lookAt(0, 42.0, 1.8);
+      this.camera.position.lerp(new THREE.Vector3(-0.6, WORLD.TRUNK_HEIGHT + 2.4, 4.6), 0.08);
+      this.camera.lookAt(0, WORLD.TRUNK_HEIGHT + 2, 1.8);
 
       // Animación altanera: señala con el dedo y mueve la cabeza
       if (this.patoLemus) {
@@ -100,7 +102,7 @@ export class SummitCutscene {
       if (this.phase !== 'heli_arrive') {
         this.phase = 'heli_arrive';
         // Descenso a posición de vuelo estacionario al borde de la plataforma
-        this.helicopter.startArrival(new THREE.Vector3(4.0, 42.4, 1.8));
+        this.helicopter.startArrival(new THREE.Vector3(4.0, WORLD.TRUNK_HEIGHT + 2.4, 1.8));
 
         if (this.hud) {
           this.hud.showDialogue(
@@ -116,8 +118,8 @@ export class SummitCutscene {
       }
 
       // Cámara panorámica encuadrando a Pato Lemus y el helicóptero llegando con reflector
-      this.camera.position.lerp(new THREE.Vector3(-1.0, 43.8, 8.5), 0.08);
-      this.camera.lookAt(2.0, 43.0, 1.8);
+      this.camera.position.lerp(new THREE.Vector3(-1.0, WORLD.TRUNK_HEIGHT + 3.8, 8.5), 0.08);
+      this.camera.lookAt(2.0, WORLD.TRUNK_HEIGHT + 3, 1.8);
 
       // Efecto del viento de los rotores en el modelo de Pato Lemus
       if (this.tieBody) {
@@ -150,7 +152,7 @@ export class SummitCutscene {
       if (boardProgress < 1.0) {
         // Corre y salta hacia el patín izquierdo del helicóptero
         const start = this.patoStartPos;
-        const target = new THREE.Vector3(2.85, 42.5, 2.0);
+        const target = new THREE.Vector3(2.85, WORLD.TRUNK_HEIGHT + 2.5, 2.0);
 
         this.patoLemus.position.lerpVectors(start, target, boardProgress);
         this.patoLemus.position.y += Math.sin(boardProgress * Math.PI) * 0.9;
@@ -195,8 +197,8 @@ export class SummitCutscene {
       }
 
       // Cámara en plano medio mostrando a Pato Lemus encaramado al patín del helicóptero
-      this.camera.position.lerp(new THREE.Vector3(0.5, 44.2, 7.8), 0.08);
-      this.camera.lookAt(2.85, 44.2, 2.0);
+      this.camera.position.lerp(new THREE.Vector3(0.5, WORLD.TRUNK_HEIGHT + 4.2, 7.8), 0.08);
+      this.camera.lookAt(2.85, WORLD.TRUNK_HEIGHT + 4.2, 2.0);
 
     } else if (this.time < 14.5) {
       // ==========================================
@@ -204,7 +206,7 @@ export class SummitCutscene {
       // ==========================================
       if (this.phase !== 'escape') {
         this.phase = 'escape';
-        this.helicopter.startDeparture(new THREE.Vector3(-55, 88, 50));
+        this.helicopter.startDeparture(new THREE.Vector3(-55, WORLD.TRUNK_HEIGHT + 48, 50));
 
         // Despertar del Jefe Talabot
         if (this.boss) {
@@ -236,7 +238,7 @@ export class SummitCutscene {
         // Retorno hacia la arena de batalla detrás de Frogbert
         const p = this.player.position;
         this.camera.position.lerp(new THREE.Vector3(p.x, p.y + 3.8, p.z + 8.5), 0.08);
-        this.camera.lookAt(0, 41.5, 0);
+        this.camera.lookAt(0, WORLD.TRUNK_HEIGHT + 1.5, 0);
       }
 
     } else {

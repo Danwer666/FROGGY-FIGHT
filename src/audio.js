@@ -7,7 +7,7 @@ class AudioManager {
     this.sfxGain = null;
     this.isMuted = false;
     this.musicRunning = false;
-    this.currentTrack = 'jungle'; // 'jungle' | 'industrial' | 'boss'
+    this.currentTrack = 'jungle'; // 'jungle' | 'industrial' | 'boss' | 'victory' | 'gameover'
     this.nextNoteTime = 0;
     this.step = 0;
     this.bpm = 120;
@@ -251,34 +251,28 @@ class AudioManager {
     });
   }
 
-  // SFX: Moneda dorada recogida (Ding brillante retro estilo Mario / Banjo)
+  // Campanilla de moneda, con un pequeño hueco en la música para que destaque.
   playCoin() {
     if (!this.ctx || this.isMuted) return;
     const now = this.ctx.currentTime;
-    
-    // Tono 1: B5 (987.77 Hz)
-    const osc1 = this.ctx.createOscillator();
-    const gain1 = this.ctx.createGain();
-    osc1.type = 'triangle';
-    osc1.frequency.setValueAtTime(987.77, now);
-    gain1.gain.setValueAtTime(0.35, now);
-    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-    osc1.connect(gain1);
-    gain1.connect(this.sfxGain);
-    osc1.start(now);
-    osc1.stop(now + 0.13);
-
-    // Tono 2: E6 (1318.51 Hz)
-    const osc2 = this.ctx.createOscillator();
-    const gain2 = this.ctx.createGain();
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(1318.51, now + 0.07);
-    gain2.gain.setValueAtTime(0.4, now + 0.07);
-    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
-    osc2.connect(gain2);
-    gain2.connect(this.sfxGain);
-    osc2.start(now + 0.07);
-    osc2.stop(now + 0.4);
+    this.musicGain.gain.cancelScheduledValues(now);
+    this.musicGain.gain.setTargetAtTime(0.26, now, 0.012);
+    this.musicGain.gain.setTargetAtTime(0.8, now + 0.22, 0.075);
+    [1318.51, 1567.98, 2093.0].forEach((frequency, index) => {
+      const start = now + index * 0.055;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = index === 2 ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(frequency, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.48, start + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+      osc.start(start);
+      osc.stop(start + 0.32);
+    });
   }
 
   // SFX: Hoja crujiendo / aviso de peligro
@@ -372,14 +366,20 @@ class AudioManager {
   // Música dinámica sintetizada estilo N64
   setTrack(track) {
     if (this.currentTrack === track) return;
+    const wasEnding = this.currentTrack === 'victory' || this.currentTrack === 'gameover';
+    const isEnding = track === 'victory' || track === 'gameover';
     this.currentTrack = track;
-    if (track === 'boss') {
-      this.bpm = 144;
-    } else if (track === 'industrial') {
-      this.bpm = 130;
-    } else {
-      this.bpm = 115;
+    // Un solo elemento pasa por masterGain: también se silencia la canción final.
+    if (this.musicElement && (isEnding || wasEnding)) {
+      this.musicElement.pause();
+      this.musicElement.loop = !isEnding;
+      const file = track === 'victory' ? 'victory-square.mp3'
+        : track === 'gameover' ? 'game-over.mp3' : 'frogbert-theme.mp3';
+      this.musicElement.src = `${import.meta.env.BASE_URL}audio/${file}`;
+      this.musicElement.currentTime = 0;
+      this.musicElement.play().catch(() => { /* El siguiente gesto reintenta. */ });
     }
+    this.bpm = track === 'boss' ? 144 : track === 'industrial' ? 130 : 115;
   }
 
   startMusic() {
@@ -397,6 +397,7 @@ class AudioManager {
 
   scheduler() {
     if (!this.musicRunning) return;
+    this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime);
     while (this.nextNoteTime < this.ctx.currentTime + 0.15) {
       this.playNoteStep(this.step, this.nextNoteTime);
       const secondsPerBeat = 60.0 / this.bpm;
