@@ -2,7 +2,7 @@ import { WORLD } from './world-config.js';
 import * as THREE from 'three';
 import { audio } from './audio.js';
 import { Textures } from './textures.js';
-import { TiltingLeaf, SteppingLPlatform, HangingSwingPlatform, TongueAnchor } from './leaf.js';
+import { TiltingLeaf, SteppingLPlatform, HangingSwingPlatform } from './leaf.js';
 import { SwampFly, BarkBeetle, PatrolWasp } from './bugs.js';
 import { NPC } from './npc.js';
 import { RoutePlatform, CollapseCluster } from './route-platform.js';
@@ -399,9 +399,7 @@ export class Level {
       if (checkpointPosition.y > frog.lastCheckpoint.y + 1) frog.setCheckpoint(checkpointPosition);
     };
 
-    // 3. Tramo 2: Anillos de lengua y plataforma colgante
-    const anchor1 = new TongueAnchor(this.scene, new THREE.Vector3(-7.0, 22.0, -9.0));
-    this.anchors.push(anchor1);
+    // 3. Tramo 2: Hojas y plataforma colgante
 
     const leaf2 = new TiltingLeaf(this.scene, new THREE.Vector3(-3.0, 16.5, -11.0), { w: 3.2, d: 2.8, h: 0.3 }, 'outward');
     this.platforms.push(leaf2);
@@ -426,9 +424,6 @@ export class Level {
       new THREE.Vector3(8.5 + 0.6, 28.5 + 0.4, -7.5 + 3.0)
     );
     this.platforms.push({ mesh: overheadBranch, getBounds: () => branchBox });
-
-    const anchor2 = new TongueAnchor(this.scene, new THREE.Vector3(11.0, 31.0, -1.0));
-    this.anchors.push(anchor2);
 
     // Checkpoint 2: Nudo de tuberías
     const knot2 = new THREE.Mesh(
@@ -514,10 +509,6 @@ export class Level {
         const coin = new Coin(this.scene, position.clone().add(new THREE.Vector3(offset, 1.05, 0)));
         if (type === 'moving') coin.carrier = platform;
         this.coins.push(coin);
-      }
-      if (type === 'moving') {
-        // Un ancla permite recuperar un salto corto y también ofrece un atajo experto.
-        this.anchors.push(new TongueAnchor(this.scene, position.clone().add(new THREE.Vector3(0, 5.0, 0))));
       }
       if (type === 'safe' || type === 'checkpoint') {
         const lantern = new THREE.Group();
@@ -1037,14 +1028,6 @@ export class Level {
 
     this.coins.forEach(c => c.update(dt, frog));
     this.npcs.forEach(n => n.update(dt, frog, hud));
-
-    // Interacción con NPCs al pulsar tecla E (Tongue)
-    if (input && input.keys.tonguePressed) {
-      const nearNpc = this.npcs.find(n => n.isNear);
-      if (nearNpc && hud && hud.dialogueBox.style.display !== 'flex') {
-        nearNpc.interact(hud);
-      }
-    }
 
     // Delimitación perimetral del pantano (barrera circular TALACORP)
     if (frog.position.y < 3.5) {

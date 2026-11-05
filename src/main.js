@@ -36,7 +36,6 @@ class Game {
     this.summitCutscene = null;
 
     this.clock = new THREE.Clock();
-    this.dialogueTriggeredMid = false;
     this.dialogueTriggeredBoss = false;
 
     window.__game = this;
@@ -473,7 +472,6 @@ class Game {
     this.boss.mesh.scale.set(1, 1, 1);
     this.boss.mesh.position.copy(this.boss.arenaCenter);
     if (!fromCheckpoint) {
-      this.dialogueTriggeredMid = false;
       this.dialogueTriggeredBoss = false;
     }
     if (this.summitCutscene) {
@@ -618,13 +616,6 @@ class Game {
 
       } else if (height > 18) {
         audio.setTrack('industrial');
-        if (!this.dialogueTriggeredMid) {
-          this.dialogueTriggeredMid = true;
-          this.hud.showDialogue(
-            'FROGBERT',
-            '¡Uff, tuberías de veneno! Debo tener cuidado con las hojas que tiemblan... ¡y comer moscas para ganar vidas!'
-          );
-        }
       } else {
         audio.setTrack('jungle');
       }

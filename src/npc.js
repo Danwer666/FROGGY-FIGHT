@@ -239,7 +239,7 @@ export class NPC {
     this.isNear = dist < this.talkRadius;
 
     if (this.promptMesh) {
-      this.promptMesh.visible = this.isNear;
+      this.promptMesh.visible = false;
     }
   }
 

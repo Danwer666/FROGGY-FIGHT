@@ -63,18 +63,9 @@ export class HUD {
     if (this.bugsElem) this.bugsElem.textContent = `${player.bugsEaten % 20} / 20`;
     if (this.coinsElem) this.coinsElem.textContent = `x ${player.coins.toString().padStart(2, '0')}`;
 
-    // Prompt y botón de interacción con NPCs cercanos
-    const nearNpc = level && level.npcs ? level.npcs.find(n => n.isNear) : null;
-    this.activeNearNpc = nearNpc;
-
-    if (nearNpc && this.dialogueBox.style.display !== 'flex') {
-      if (this.interactBtn) this.interactBtn.style.display = 'flex';
-      if (this.interactPrompt) {
-        this.interactPrompt.textContent = `Hablar con ${nearNpc.name} [E / Clic]`;
-      }
-    } else {
-      if (this.interactBtn) this.interactBtn.style.display = 'none';
-    }
+    // La subida no abre conversaciones: E y espacio quedan para jugar.
+    this.activeNearNpc = null;
+    if (this.interactBtn) this.interactBtn.style.display = 'none';
 
     // 2. Altitud y sector del ascenso
     if (this.altitudeElem) {

@@ -673,16 +673,7 @@ export class CinematicIntro {
     this.player.setSleepingPose(false);
     this.player.setAngryPose(true);
 
-    if (this.hud) {
-      this.hud.showDialogue(
-        'FROGBERT',
-        '¡GRRR! ¡HIJO DE TU PATA MADRE, NO SABEN CON QUIEN SE METEN!',
-        null,
-        () => {
-          this.hud.closeDialogue();
-        }
-      );
-    }
+    if (this.hud) this.hud.closeDialogue();
 
     if (this.onComplete) {
       this.onComplete();

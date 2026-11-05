@@ -22,7 +22,7 @@ El puente de tres hojas comparte una cuenta atrás: al pisar una, las tres empie
 
 Los hongos rebotadores lanzan a Frogbert a 22 m/s y hacen posibles los saltos verticales de 5.6 m hacia los checkpoints de 63 y 83 m. También hay superficies seguras, ráfagas, pinchos y un salto final a la copa.
 
-Tras activar el primer checkpoint, caer más de 8 m quita una vida; desde 16 m quita dos y desde 28 m, tres. Una caída de 5 m no causa daño; la lengua anclada permite balancearse y reinicia el registro de caída.
+Tras activar el primer checkpoint, caer más de 8 m quita una vida; desde 16 m quita dos y desde 28 m, tres. Una caída de 5 m no causa daño. La lengua sirve para comer bichos y agarrar al jefe; la ruta no tiene puntos de enganche.
 
 «Continúa» conserva el checkpoint, las monedas y los bichos; «Desde cero» reinicia el progreso.
 
