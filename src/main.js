@@ -603,7 +603,7 @@ class Game {
       this.player.mesh.rotation.y = Math.PI;
 
       this.tpCamera.resetPosition(0);
-      audio.setTrack('boss');
+      audio.setTrack('finalboss');
 
       this.hud.showDialogue(
         'NIVEL 3: PATO LEMUS EN EL HELICÓPTERO',
@@ -969,6 +969,9 @@ class Game {
           },
           onReplayLevel3: () => {
             this.switchLevel(3);
+          },
+          onReturnToMenu: () => {
+            this.returnToMainMenu();
           }
         });
       }

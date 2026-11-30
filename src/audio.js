@@ -417,39 +417,74 @@ class AudioManager {
     osc1.stop(now + 0.36);
   }
 
-  // Música dinámica sintetizada estilo N64
+  // Música dinámica sintetizada estilo N64 / 16-bit
   pauseMusic() {
+    this.stopFinalBossSynth();
     if (this.musicElement && !this.musicElement.paused) {
       this.musicElement.pause();
     }
   }
 
+  stopFinalBossSynth() {
+    this.synthBossRunning = false;
+    if (this.timerId) {
+      clearTimeout(this.timerId);
+      this.timerId = null;
+    }
+  }
+
+  startFinalBossSynth() {
+    if (!this.ctx || this.synthBossRunning) return;
+    this.synthBossRunning = true;
+    this.step = 0;
+    this.nextNoteTime = this.ctx.currentTime + 0.05;
+    this.scheduler();
+  }
+
   setTrack(track) {
-    if (this.musicElement && this.musicElement.paused && !this.isMuted) {
-      this.musicElement.play().catch(() => { /* El siguiente gesto reintenta. */ });
+    if (this.currentTrack === track) {
+      if (this.musicElement && this.musicElement.paused && !this.isMuted) {
+        this.musicElement.play().catch(() => { /* El siguiente gesto reintenta. */ });
+      }
+      return;
     }
-    if (this.currentTrack === track) return;
-    const wasEnding = this.currentTrack === 'victory' || this.currentTrack === 'gameover';
-    const isEnding = track === 'victory' || track === 'gameover';
+    const prevTrack = this.currentTrack;
     this.currentTrack = track;
+    this.stopFinalBossSynth();
+
+    const fileFor = (t) => t === 'victory' ? 'victory-square.mp3'
+      : t === 'gameover' ? 'game-over.mp3'
+      : t === 'finalboss' ? 'corazon-de-volcan.mp3'
+      : 'frogbert-theme.mp3';
+
+    const prevFile = fileFor(prevTrack);
+    const nextFile = fileFor(track);
+    const isEnding = track === 'victory' || track === 'gameover';
+
     // Un solo elemento pasa por masterGain: también se silencia la canción final.
-    if (this.musicElement && (isEnding || wasEnding)) {
-      this.musicElement.pause();
-      this.musicElement.loop = !isEnding;
-      const file = track === 'victory' ? 'victory-square.mp3'
-        : track === 'gameover' ? 'game-over.mp3' : 'frogbert-theme.mp3';
-      this.musicElement.src = `${import.meta.env.BASE_URL}audio/${file}`;
-      this.musicElement.currentTime = 0;
-      this.musicElement.play().catch(() => { /* El siguiente gesto reintenta. */ });
+    if (this.musicElement) {
+      if (prevFile !== nextFile || isEnding || prevTrack === 'victory' || prevTrack === 'gameover') {
+        this.musicElement.pause();
+        this.musicElement.loop = !isEnding;
+        this.musicElement.src = `${import.meta.env.BASE_URL}audio/${nextFile}`;
+        this.musicElement.currentTime = 0;
+      }
+      if (!this.isMuted) {
+        this.musicElement.play().catch(() => { /* El siguiente gesto reintenta. */ });
+      }
     }
-    this.bpm = track === 'boss' ? 144 : track === 'industrial' ? 130 : 115;
+    this.bpm = track === 'finalboss' ? 158 : track === 'boss' ? 144 : track === 'industrial' ? 130 : 115;
   }
 
   startMusic() {
     if (this.musicRunning) return;
     this.musicRunning = true;
+    const file = this.currentTrack === 'finalboss' ? 'corazon-de-volcan.mp3'
+      : this.currentTrack === 'victory' ? 'victory-square.mp3'
+      : this.currentTrack === 'gameover' ? 'game-over.mp3'
+      : 'frogbert-theme.mp3';
     // User-provided soundtrack, streamed rather than decoded into a large buffer.
-    this.musicElement = new Audio(`${import.meta.env.BASE_URL}audio/frogbert-theme.mp3`);
+    this.musicElement = new Audio(`${import.meta.env.BASE_URL}audio/${file}`);
     this.musicElement.loop = true;
     this.musicElement.preload = 'metadata';
     this.musicSource = this.ctx.createMediaElementSource(this.musicElement);
@@ -459,7 +494,7 @@ class AudioManager {
   }
 
   scheduler() {
-    if (!this.musicRunning) return;
+    if (!this.synthBossRunning) return;
     this.nextNoteTime = Math.max(this.nextNoteTime, this.ctx.currentTime);
     while (this.nextNoteTime < this.ctx.currentTime + 0.15) {
       this.playNoteStep(this.step, this.nextNoteTime);
@@ -480,7 +515,10 @@ class AudioManager {
       osc.type = 'triangle';
       
       let baseFreq = 65.41; // C2
-      if (this.currentTrack === 'boss') {
+      if (this.currentTrack === 'finalboss') {
+        const fbNotes = [73.42, 73.42, 87.31, 82.41]; // D2, D2, F2, E2 (épico 16-bit)
+        baseFreq = fbNotes[Math.floor(step / 8) % 4];
+      } else if (this.currentTrack === 'boss') {
         const bossNotes = [58.27, 58.27, 69.30, 77.78]; // A#1, D2, D#2
         baseFreq = bossNotes[Math.floor(step / 8) % 4];
       } else if (this.currentTrack === 'industrial') {
@@ -500,20 +538,23 @@ class AudioManager {
       osc.stop(time + 0.19);
     }
 
-    // Melodía tipo xilófono / marimba de selva
-    const melodySteps = [0, 3, 6, 10, 12, 14, 18, 22, 26, 28];
+    // Melodía tipo 16-bit épica / marimba de selva
+    const melodySteps = this.currentTrack === 'finalboss'
+      ? [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
+      : [0, 3, 6, 10, 12, 14, 18, 22, 26, 28];
     if (melodySteps.includes(step)) {
       const mOsc = this.ctx.createOscillator();
       const mGain = this.ctx.createGain();
-      mOsc.type = this.currentTrack === 'boss' ? 'sawtooth' : 'sine';
-      
+      mOsc.type = this.currentTrack === 'finalboss' ? 'square' : this.currentTrack === 'boss' ? 'sawtooth' : 'sine';
+
       const jungleScale = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
       const bossScale = [233.08, 261.63, 277.18, 311.13, 349.23, 466.16];
-      const scale = (this.currentTrack === 'boss') ? bossScale : jungleScale;
-      const noteIdx = (step * 3) % scale.length;
-      
+      const finalBossScale = [293.66, 349.23, 440.00, 523.25, 587.33, 659.25, 587.33, 440.00]; // D minor 16-bit arpegio
+      const scale = this.currentTrack === 'finalboss' ? finalBossScale : (this.currentTrack === 'boss') ? bossScale : jungleScale;
+      const noteIdx = this.currentTrack === 'finalboss' ? (step % scale.length) : ((step * 3) % scale.length);
+
       mOsc.frequency.setValueAtTime(scale[noteIdx], time);
-      mGain.gain.setValueAtTime(this.currentTrack === 'boss' ? 0.18 : 0.22, time);
+      mGain.gain.setValueAtTime(this.currentTrack === 'finalboss' ? 0.16 : this.currentTrack === 'boss' ? 0.18 : 0.22, time);
       mGain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
       mOsc.connect(mGain);
       mGain.connect(this.musicGain);

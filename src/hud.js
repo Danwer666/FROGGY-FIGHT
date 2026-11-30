@@ -250,10 +250,14 @@ export class HUD {
   showGameOver(onRestart, onContinue) {
     this.gameOverScreen.style.display = 'flex';
     const continueBtn = document.getElementById('btn-continue-checkpoint');
-    continueBtn.onclick = () => {
-      this.gameOverScreen.style.display = 'none';
-      if (onContinue) onContinue();
-    };
+    const isFinalBoss = Boolean(window.__game && window.__game.currentLevel === 3);
+    if (continueBtn) {
+      continueBtn.style.display = isFinalBoss ? 'none' : 'inline-block';
+      continueBtn.onclick = () => {
+        this.gameOverScreen.style.display = 'none';
+        if (onContinue) onContinue();
+      };
+    }
     const restartBtn = document.getElementById('btn-restart');
     restartBtn.onclick = () => {
       this.gameOverScreen.style.display = 'none';
@@ -297,21 +301,18 @@ export class HUD {
 
     if (victoryLevel === 3) {
       shopBtn.style.display = 'none';
+      nextBtn.style.display = 'none';
       if (title) title.innerHTML = `¡VICTORIA TOTAL!<br><span style="font-size: 16px; color: #f1c40f;">¡GRACIAS POR JUGAR!</span>`;
       if (story) story.innerHTML = `¡Increíble, Frogbert! Derribaste a Pato Lemus con la misma basura de TALACORP. ¡El pantano queda a salvo!<br><br><strong style="color:#facc15;">DJX Games</strong> <span style="color:#94a3b8;">powered by</span> <strong style="color:#2ecc71;">Bonilla Corps</strong><br>Créditos: <strong>Dany • Jules • Xander</strong>`;
-      nextBtn.textContent = '🏆 JUGAR DE NUEVO (NIVEL 1)';
-      nextBtn.onclick = () => {
-        this.victoryScreen.style.display = 'none';
-        if (options.onRestartGame) options.onRestartGame();
-      };
       if (restartBtn) {
-        restartBtn.textContent = '🚁 REPETIR NIVEL 3 (PATO LEMUS)';
+        restartBtn.textContent = '🏠 REGRESAR AL INICIO';
         restartBtn.onclick = () => {
           this.victoryScreen.style.display = 'none';
-          if (options.onReplayLevel3) options.onReplayLevel3();
+          if (options.onReturnToMenu) options.onReturnToMenu();
         };
       }
     } else if (victoryLevel === 2) {
+      nextBtn.style.display = 'inline-block';
       shopBtn.style.display = 'inline-block';
       shopBtn.onclick = () => {
         this.victoryScreen.style.display = 'none';
@@ -332,6 +333,7 @@ export class HUD {
         };
       }
     } else {
+      nextBtn.style.display = 'inline-block';
       shopBtn.style.display = 'inline-block';
       shopBtn.onclick = () => {
         this.victoryScreen.style.display = 'none';
