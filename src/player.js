@@ -63,6 +63,9 @@ export class Player {
     this.legs = [];
     this.arms = [];
     this.shadow = null;
+    this.shadowRing = null;
+    this.oneUpSprite = null;
+    this.oneUpTimer = 0;
     this.tongueMesh = null;
     
     // Animación
@@ -72,6 +75,7 @@ export class Player {
 
     this.createModel();
     this.createShadow();
+    this.createOneUpBadge();
     this.createTongueVisual();
     this.scene.add(this.mesh);
   }
@@ -116,7 +120,8 @@ export class Player {
     // 2. Ojos saltones gigantes estilo Conker / N64
     const eyeGeo = new THREE.DodecahedronGeometry(0.36, 1);
     const pupilGeo = new THREE.SphereGeometry(0.13, 8, 6);
-    const eyelidGeo = new THREE.SphereGeometry(0.38, 6, 4, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    // Párpados ligeramente más amplios y suaves para evitar colisión/traslape con la esclera
+    const eyelidGeo = new THREE.SphereGeometry(0.405, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5);
 
     [-0.38, 0.38].forEach(x => {
       const eyeBall = new THREE.Mesh(eyeGeo, eyeWhiteMat);
@@ -126,7 +131,7 @@ export class Player {
 
       // Párpados expresivos
       const eyelid = new THREE.Mesh(eyelidGeo, eyelidMat);
-      eyelid.position.set(x, 0.58, 0.26);
+      eyelid.position.set(x, 0.56, 0.26);
       eyelid.rotation.x = -Math.PI / 2.8;
       this.modelContainer.add(eyelid);
       this.eyelids.push(eyelid);
@@ -243,6 +248,39 @@ export class Player {
     this.scene.add(this.shadowRing);
   }
 
+  createOneUpBadge() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.font = 'bold 44px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = '#062c1c';
+      ctx.strokeText('+1 VIDA ♥', 128, 48);
+      ctx.fillStyle = '#4ade80';
+      ctx.fillText('+1 VIDA ♥', 128, 48);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    this.oneUpSprite = new THREE.Sprite(mat);
+    this.oneUpSprite.scale.set(2.4, 0.9, 1);
+    this.oneUpSprite.renderOrder = 10;
+    this.oneUpSprite.visible = false;
+    this.scene.add(this.oneUpSprite);
+  }
+
+  triggerOneUpAnimation() {
+    this.oneUpTimer = 1.6;
+    this.squashStretch.set(0.72, 1.42, 0.72);
+    if (this.particles) {
+      this.particles.spawnShockwave(this.position, 0x4ade80);
+      this.particles.spawnSparks(this.position, 16);
+    }
+  }
+
   createTongueVisual() {
     const tongueGeo = new THREE.CylinderGeometry(0.09, 0.09, 1, 6);
     tongueGeo.translate(0, 0.5, 0);
@@ -288,6 +326,19 @@ export class Player {
     this.mesh.position.copy(this.position);
     this.updateAnimation(dt, input, boss);
     this.updateShadow(platforms);
+
+    if (this.oneUpSprite) {
+      if (this.oneUpTimer > 0) {
+        this.oneUpTimer = Math.max(0, this.oneUpTimer - dt);
+        const progress = 1 - this.oneUpTimer / 1.6;
+        const bob = Math.sin(progress * Math.PI * 3) * 0.12;
+        this.oneUpSprite.visible = true;
+        this.oneUpSprite.position.set(this.position.x, this.position.y + 1.85 + progress * 1.4 + bob, this.position.z);
+        this.oneUpSprite.material.opacity = this.oneUpTimer < 0.4 ? this.oneUpTimer / 0.4 : 1;
+      } else {
+        this.oneUpSprite.visible = false;
+      }
+    }
   }
 
   handleMovement(dt, input) {
@@ -414,6 +465,7 @@ export class Player {
             if (this.bugsEaten % this.totalBugsForLife === 0) {
               this.lives++;
               audio.play1Up();
+              this.triggerOneUpAnimation();
               if (camera) camera.addTrauma(0.35);
             }
           }

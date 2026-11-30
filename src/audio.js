@@ -274,22 +274,34 @@ class AudioManager {
     osc2.stop(now + 0.3);
   }
 
-  // SFX: ¡1 Vida extra obtenida! Fanfarria Rareware 4 notas
+  // SFX: ¡1 Vida extra obtenida! Fanfarria Rareware 5 notas con realce sobre la música
   play1Up() {
     if (!this.ctx || this.isMuted) return;
     const now = this.ctx.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    if (this.musicGain) {
+      this.musicGain.gain.cancelScheduledValues(now);
+      this.musicGain.gain.setTargetAtTime(0.22, now, 0.015);
+      this.musicGain.gain.setTargetAtTime(0.8, now + 0.55, 0.08);
+    }
+    const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51]; // C5, E5, G5, C6, E6
     notes.forEach((freq, idx) => {
+      const start = now + idx * 0.085;
       const osc = this.ctx.createOscillator();
+      const harm = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
-      gain.gain.setValueAtTime(0.4, now + idx * 0.09);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.2);
+      harm.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      harm.frequency.setValueAtTime(freq * 2, start);
+      gain.gain.setValueAtTime(0.75, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
       osc.connect(gain);
+      harm.connect(gain);
       gain.connect(this.sfxGain);
-      osc.start(now + idx * 0.09);
-      osc.stop(now + idx * 0.09 + 0.22);
+      osc.start(start);
+      harm.start(start);
+      osc.stop(start + 0.3);
+      harm.stop(start + 0.3);
     });
   }
 

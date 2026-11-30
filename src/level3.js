@@ -303,11 +303,19 @@ export class Level3 {
     projMesh.position.copy(startPos);
     this.group.add(projMesh);
 
+    // Solo acierta si Pato Lemus está en la dirección hacia donde mira Frogbert
+    const forward = new THREE.Vector3(Math.sin(frog.facingAngle), 0, Math.cos(frog.facingAngle)).normalize();
+    const toBossXZ = new THREE.Vector3(this.bossPos.x - frog.position.x, 0, this.bossPos.z - frog.position.z);
+    if (toBossXZ.lengthSq() > 0.001) toBossXZ.normalize();
+    const isAimed = forward.dot(toBossXZ) >= 0.45;
+
     this.thrownTrash.push({
       mesh: projMesh,
       position: startPos,
       speed: 28,
-      life: 2.2
+      life: 2.2,
+      homing: isAimed,
+      vel: new THREE.Vector3(forward.x * 26, 7.5, forward.z * 26)
     });
     item.mesh.visible = false;
   }
@@ -317,26 +325,33 @@ export class Level3 {
       const proj = this.thrownTrash[i];
       proj.life -= dt;
 
-      // Dirección guiada hacia el helicóptero de Pato Lemus
-      const target = this.bossPos.clone().add(new THREE.Vector3(0, 1.0, 0));
-      const dir = target.sub(proj.position);
-      const dist = dir.length();
+      if (proj.homing) {
+        // Dirección guiada hacia el helicóptero de Pato Lemus
+        const target = this.bossPos.clone().add(new THREE.Vector3(0, 1.0, 0));
+        const dir = target.sub(proj.position);
+        const dist = dir.length();
 
-      if (dist < 2.6 && this.bossState === 'flying') {
-        this.damageBoss();
+        if (dist < 2.6 && this.bossState === 'flying') {
+          this.damageBoss();
+          this.group.remove(proj.mesh);
+          this.thrownTrash.splice(i, 1);
+          continue;
+        }
+
+        dir.normalize();
+        proj.position.addScaledVector(dir, proj.speed * dt);
+      } else {
+        // Tiro fallido: sale recto hacia donde mira Frogbert y cae por gravedad
+        proj.vel.y -= 18 * dt;
+        proj.position.addScaledVector(proj.vel, dt);
+      }
+
+      if (proj.life <= 0 || proj.position.y < -1) {
         this.group.remove(proj.mesh);
         this.thrownTrash.splice(i, 1);
         continue;
       }
 
-      if (proj.life <= 0) {
-        this.group.remove(proj.mesh);
-        this.thrownTrash.splice(i, 1);
-        continue;
-      }
-
-      dir.normalize();
-      proj.position.addScaledVector(dir, proj.speed * dt);
       proj.mesh.position.copy(proj.position);
       proj.mesh.rotation.x += dt * 10;
       proj.mesh.rotation.z += dt * 8;
@@ -398,16 +413,15 @@ export class Level3 {
       }
     }
 
-    // Órbita aérea sobre la arena (más rápido conforme pierde vida)
+    // Patrulla aérea solo frente al jugador (lado -Z) para no dificultar el control de cámara
     const speedScale = 1 + (this.bossMaxHp - this.bossHp) * 0.22;
-    this.bossAngle += dt * 0.65 * speedScale;
-    const orbitR = 9.5 + Math.sin(this.time * 0.8) * 2.5;
-    const heightY = 7.8 + Math.sin(this.time * 1.6) * 1.4;
+    this.bossAngle += dt * 0.85 * speedScale;
+    const heightY = 7.6 + Math.sin(this.time * 1.6) * 1.3;
 
     this.bossPos.set(
-      Math.cos(this.bossAngle) * orbitR,
+      Math.sin(this.bossAngle) * 11.5,
       heightY,
-      Math.sin(this.bossAngle) * orbitR
+      -8.5 - Math.cos(this.bossAngle * 0.7) * 4.0
     );
     this.helicopter.mesh.position.copy(this.bossPos);
     if (frog) {
