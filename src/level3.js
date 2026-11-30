@@ -1,0 +1,510 @@
+import * as THREE from 'three';
+import { TalacorpHelicopter } from './helicopter.js';
+import { createPatoLemusModel } from './pato-lemus-model.js';
+import { SwampFly } from './bugs.js';
+import { audio } from './audio.js';
+
+export class Level3 {
+  constructor(scene, particles = null) {
+    this.scene = scene;
+    this.particles = particles;
+    this.group = new THREE.Group();
+    this.scene.add(this.group);
+
+    this.platforms = [];
+    this.dynamicPlatforms = [];
+    this.anchors = [];
+    this.bugs = [];
+    this.coins = [];
+    this.trashItems = [];
+    this.thrownTrash = [];
+    this.bossBombs = [];
+
+    this.heldTrash = null;
+    this.time = 0;
+    this.isVictory = false;
+    this.onVictoryCallback = null;
+
+    // Estado del jefe aéreo (Pato Lemus en Helicóptero)
+    this.bossHp = 5;
+    this.bossMaxHp = 5;
+    this.bossState = 'flying'; // 'flying' | 'hurt' | 'crashing' | 'defeated'
+    this.bossAngle = 0;
+    this.bossTimer = 0;
+    this.attackTimer = 2.6;
+    this.hurtTimer = 0;
+    this.crashTimer = 0;
+    this.bossPos = new THREE.Vector3(0, 9.5, -10);
+
+    this.buildArena();
+    this.buildBossHelicopter();
+    this.spawnTrash(6);
+    this.spawnFlies();
+  }
+
+  buildArena() {
+    // Agua tóxica rodeando la arena
+    const waterMat = new THREE.MeshLambertMaterial({
+      color: 0x163832,
+      transparent: true,
+      opacity: 0.9,
+      flatShading: true
+    });
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(140, 140, 12, 12), waterMat);
+    water.rotation.x = -Math.PI / 2;
+    water.position.y = -0.2;
+    this.group.add(water);
+
+    // Arena principal octogonal (desembocadura / helipuerto del pantano)
+    const arenaRadius = 15.5;
+    const arenaMat = new THREE.MeshLambertMaterial({ color: 0x3b4d3b, flatShading: true });
+    const rimMat = new THREE.MeshLambertMaterial({ color: 0x5c4732, flatShading: true });
+
+    const arenaBase = new THREE.Mesh(new THREE.CylinderGeometry(arenaRadius, arenaRadius + 1.4, 2.4, 16), rimMat);
+    arenaBase.position.set(0, -0.2, 0);
+    this.group.add(arenaBase);
+
+    const arenaTop = new THREE.Mesh(new THREE.CylinderGeometry(arenaRadius - 0.3, arenaRadius - 0.3, 0.4, 16), arenaMat);
+    arenaTop.position.set(0, 0.85, 0);
+    this.group.add(arenaTop);
+
+    // Círculo central decorativo TALACORP
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0xd97706 });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(4.2, 4.7, 24), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 1.07;
+    this.group.add(ring);
+
+    this.platforms.push({
+      mesh: arenaTop,
+      isWalkable: true,
+      getBounds: () => new THREE.Box3(
+        new THREE.Vector3(-arenaRadius, -1, -arenaRadius),
+        new THREE.Vector3(arenaRadius, 1.05, arenaRadius)
+      ),
+      supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x, pos.z) <= arenaRadius + r * 0.5
+    });
+
+    // 4 plataformas elevadas para esquivar bombas y tener mejor ángulo de tiro
+    const platMat = new THREE.MeshLambertMaterial({ color: 0x6b4c35, flatShading: true });
+    const platTopMat = new THREE.MeshLambertMaterial({ color: 0x2f7d44, flatShading: true });
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2 + Math.PI / 4;
+      const px = Math.cos(ang) * 10.5;
+      const pz = Math.sin(ang) * 10.5;
+      const platGroup = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.7, 1.5, 8), platMat);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 0.3, 8), platTopMat);
+      top.position.y = 0.85;
+      platGroup.add(base, top);
+      platGroup.position.set(px, 1.6, pz);
+      this.group.add(platGroup);
+
+      this.platforms.push({
+        mesh: platGroup,
+        isWalkable: true,
+        getBounds: () => new THREE.Box3(
+          new THREE.Vector3(px - 2.5, 0.8, pz - 2.5),
+          new THREE.Vector3(px + 2.5, 2.6, pz + 2.5)
+        ),
+        supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x - px, pos.z - pz) <= 2.5 + r * 0.4
+      });
+    }
+
+    // Barriles tóxicos y desechos decorativos alrededor de la arena
+    const barrelMat = new THREE.MeshLambertMaterial({ color: 0x3b6e28, flatShading: true });
+    const hazardMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    for (let i = 0; i < 14; i++) {
+      const ang = (i / 14) * Math.PI * 2;
+      const dist = 19 + (i % 3) * 3.5;
+      const barrel = new THREE.Group();
+      barrel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 1.4, 10), barrelMat));
+      barrel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.25, 10), hazardMat));
+      barrel.position.set(Math.cos(ang) * dist, 0.0, Math.sin(ang) * dist);
+      barrel.rotation.set(0.4, ang, 0.3);
+      this.group.add(barrel);
+    }
+  }
+
+  buildBossHelicopter() {
+    this.helicopter = new TalacorpHelicopter(this.group);
+    this.helicopter.mesh.visible = true;
+    this.helicopter.isFlying = true;
+    this.helicopter.rotorSpeed = 28;
+    this.helicopter.mesh.position.copy(this.bossPos);
+
+    // Pato Lemus pilotando / asomado en la cabina del helicóptero
+    const patoModel = createPatoLemusModel();
+    this.patoPilot = patoModel.mesh;
+    this.patoPilot.scale.setScalar(0.55);
+    this.patoPilot.position.set(0, 0.85, 0.65);
+    this.helicopter.mesh.add(this.patoPilot);
+  }
+
+  createTrashMesh(variant) {
+    const group = new THREE.Group();
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, wireframe: true, transparent: true, opacity: 0.45 });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 12), glowMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.05;
+    group.add(ring);
+
+    if (variant === 0) {
+      // Lata aplastada / chatarra metálica
+      const can = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.35, 0.65, 8),
+        new THREE.MeshLambertMaterial({ color: 0x94a3b8, flatShading: true })
+      );
+      can.position.y = 0.4;
+      can.rotation.z = 0.4;
+      group.add(can);
+    } else if (variant === 1) {
+      // Botella tóxica
+      const bottle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.28, 0.75, 7),
+        new THREE.MeshLambertMaterial({ color: 0x22c55e, flatShading: true })
+      );
+      bottle.position.y = 0.42;
+      group.add(bottle);
+    } else {
+      // Llanta / desecho del río
+      const tire = new THREE.Mesh(
+        new THREE.TorusGeometry(0.34, 0.14, 6, 10),
+        new THREE.MeshLambertMaterial({ color: 0x1e293b, flatShading: true })
+      );
+      tire.rotation.x = Math.PI / 2;
+      tire.position.y = 0.25;
+      group.add(tire);
+    }
+
+    return group;
+  }
+
+  spawnTrash(count = 6) {
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+      const dist = 5.5 + (i % 2) * 4.5;
+      const pos = new THREE.Vector3(Math.cos(ang) * dist, 1.05, Math.sin(ang) * dist);
+      const mesh = this.createTrashMesh(i % 3);
+      mesh.position.copy(pos);
+      this.group.add(mesh);
+      this.trashItems.push({
+        mesh,
+        position: pos,
+        active: true,
+        respawnTimer: 0,
+        variant: i % 3
+      });
+    }
+  }
+
+  spawnFlies() {
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const fly = new SwampFly(this.group, new THREE.Vector3(Math.cos(ang) * 8.5, 2.4, Math.sin(ang) * 8.5));
+      this.bugs.push(fly);
+    }
+  }
+
+  update(dt, frog, hud = null, input = null) {
+    this.time += dt;
+
+    // Actualizar moscas
+    for (const bug of this.bugs) {
+      if (bug.update) bug.update(dt);
+    }
+
+    // Reaparición y animación de la basura en la arena
+    for (const item of this.trashItems) {
+      if (!item.active) {
+        item.respawnTimer -= dt;
+        if (item.respawnTimer <= 0 && this.heldTrash !== item) {
+          item.active = true;
+          item.mesh.visible = true;
+          item.mesh.position.copy(item.position);
+        }
+      } else {
+        item.mesh.rotation.y += dt * 1.6;
+      }
+    }
+
+    // Si Frogbert sostiene basura, mantenerla sobre su cabeza
+    if (this.heldTrash && frog) {
+      this.heldTrash.mesh.visible = true;
+      this.heldTrash.mesh.position.set(frog.position.x, frog.position.y + 1.45, frog.position.z);
+      this.heldTrash.mesh.rotation.y += dt * 4;
+    }
+
+    // Interacción con basura: agarrar o lanzar al helicóptero con Clic / E / Enter
+    if (frog && input && input.keys.tonguePressed && this.bossState !== 'crashing' && this.bossState !== 'defeated') {
+      if (this.heldTrash) {
+        this.throwHeldTrash(frog);
+      } else {
+        let nearest = null;
+        let bestDist = 4.2;
+        for (const item of this.trashItems) {
+          if (!item.active) continue;
+          const d = frog.position.distanceTo(item.position);
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = item;
+          }
+        }
+        if (nearest) {
+          nearest.active = false;
+          nearest.respawnTimer = 6.0;
+          this.heldTrash = nearest;
+          audio.playTongueShoot();
+        }
+      }
+    }
+
+    // Actualizar basura lanzada hacia el helicóptero
+    this.updateThrownTrash(dt);
+
+    // Actualizar helicóptero de Pato Lemus y sus bombas
+    this.updateBoss(dt, frog);
+    this.updateBossBombs(dt, frog);
+
+    // Verificar caída al agua tóxica alrededor de la arena
+    if (frog && frog.invulnerableTimer <= 0 && frog.position.y < 0.05) {
+      audio.playWaterSplash();
+      if (this.particles) this.particles.spawnWaterSplash(frog.position, 20);
+      frog.takeHit(null, 1);
+      frog.position.set(0, 1.8, 6);
+      frog.prevPosition.copy(frog.position);
+      frog.velocity.set(0, 0, 0);
+      frog.fallPeakY = 1.8;
+    }
+
+    // Actualizar HUD de ayuda contextual
+    if (hud && hud.interactBtn && hud.interactPrompt) {
+      if (this.heldTrash) {
+        hud.interactBtn.style.display = 'flex';
+        hud.interactPrompt.textContent = '🗑️ [CLIC / E] ¡Lanzar basura al helicóptero!';
+      } else if (frog) {
+        const nearTrash = this.trashItems.some(t => t.active && frog.position.distanceTo(t.position) < 4.2);
+        if (nearTrash) {
+          hud.interactBtn.style.display = 'flex';
+          hud.interactPrompt.textContent = '🗑️ [CLIC / E] Agarrar basura';
+        }
+      }
+    }
+  }
+
+  throwHeldTrash(frog) {
+    const item = this.heldTrash;
+    this.heldTrash = null;
+    audio.playThrow();
+    frog.squashStretch?.set(0.8, 1.3, 0.8);
+
+    const startPos = item.mesh.position.clone();
+    const projMesh = this.createTrashMesh(item.variant);
+    projMesh.position.copy(startPos);
+    this.group.add(projMesh);
+
+    this.thrownTrash.push({
+      mesh: projMesh,
+      position: startPos,
+      speed: 28,
+      life: 2.2
+    });
+    item.mesh.visible = false;
+  }
+
+  updateThrownTrash(dt) {
+    for (let i = this.thrownTrash.length - 1; i >= 0; i--) {
+      const proj = this.thrownTrash[i];
+      proj.life -= dt;
+
+      // Dirección guiada hacia el helicóptero de Pato Lemus
+      const target = this.bossPos.clone().add(new THREE.Vector3(0, 1.0, 0));
+      const dir = target.sub(proj.position);
+      const dist = dir.length();
+
+      if (dist < 2.6 && this.bossState === 'flying') {
+        this.damageBoss();
+        this.group.remove(proj.mesh);
+        this.thrownTrash.splice(i, 1);
+        continue;
+      }
+
+      if (proj.life <= 0) {
+        this.group.remove(proj.mesh);
+        this.thrownTrash.splice(i, 1);
+        continue;
+      }
+
+      dir.normalize();
+      proj.position.addScaledVector(dir, proj.speed * dt);
+      proj.mesh.position.copy(proj.position);
+      proj.mesh.rotation.x += dt * 10;
+      proj.mesh.rotation.z += dt * 8;
+    }
+  }
+
+  damageBoss() {
+    this.bossHp = Math.max(0, this.bossHp - 1);
+    audio.playBossHit();
+    if (this.particles) {
+      this.particles.spawnSparks(this.bossPos, 24);
+      this.particles.spawnShockwave(this.bossPos, 0xfacc15);
+    }
+
+    if (this.bossHp <= 0) {
+      this.bossState = 'crashing';
+      this.crashTimer = 0;
+    } else {
+      this.bossState = 'hurt';
+      this.hurtTimer = 0.85;
+    }
+  }
+
+  updateBoss(dt, frog) {
+    if (!this.helicopter) return;
+
+    // Girar rotores del helicóptero
+    if (this.helicopter.mainRotor) this.helicopter.mainRotor.rotation.y += 28 * dt;
+    if (this.helicopter.tailRotor) this.helicopter.tailRotor.rotation.x += 34 * dt;
+
+    if (this.bossState === 'defeated') {
+      this.helicopter.mesh.visible = false;
+      return;
+    }
+
+    if (this.bossState === 'crashing') {
+      this.crashTimer += dt;
+      this.bossPos.y -= dt * 5.5;
+      this.helicopter.mesh.position.copy(this.bossPos);
+      this.helicopter.mesh.rotation.z += dt * 4.5;
+      this.helicopter.mesh.rotation.y += dt * 6.0;
+      if (this.particles && Math.random() < 0.45) {
+        this.particles.spawnSparks(this.bossPos, 10);
+      }
+      if (this.crashTimer >= 1.8 && !this.isVictory) {
+        this.isVictory = true;
+        this.bossState = 'defeated';
+        if (this.onVictoryCallback) this.onVictoryCallback();
+      }
+      return;
+    }
+
+    if (this.bossState === 'hurt') {
+      this.hurtTimer -= dt;
+      this.helicopter.mesh.rotation.z = Math.sin(this.time * 35) * 0.35;
+      if (this.hurtTimer <= 0) {
+        this.bossState = 'flying';
+        this.helicopter.mesh.rotation.z = 0;
+      }
+    }
+
+    // Órbita aérea sobre la arena (más rápido conforme pierde vida)
+    const speedScale = 1 + (this.bossMaxHp - this.bossHp) * 0.22;
+    this.bossAngle += dt * 0.65 * speedScale;
+    const orbitR = 9.5 + Math.sin(this.time * 0.8) * 2.5;
+    const heightY = 7.8 + Math.sin(this.time * 1.6) * 1.4;
+
+    this.bossPos.set(
+      Math.cos(this.bossAngle) * orbitR,
+      heightY,
+      Math.sin(this.bossAngle) * orbitR
+    );
+    this.helicopter.mesh.position.copy(this.bossPos);
+    if (frog) {
+      this.helicopter.mesh.lookAt(frog.position.x, this.bossPos.y - 1.5, frog.position.z);
+    }
+
+    // Lanzar bombas tóxicas periódicamente
+    this.attackTimer -= dt * speedScale;
+    if (this.attackTimer <= 0 && frog && this.bossState === 'flying') {
+      this.attackTimer = 2.4;
+      this.dropBomb(frog.position);
+    }
+  }
+
+  dropBomb(targetPos) {
+    const landingPos = new THREE.Vector3(
+      THREE.MathUtils.clamp(targetPos.x, -12, 12),
+      1.08,
+      THREE.MathUtils.clamp(targetPos.z, -12, 12)
+    );
+
+    const bomb = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.45, 0.95, 8),
+      new THREE.MeshLambertMaterial({ color: 0xef4444, flatShading: true })
+    );
+    bomb.position.copy(this.bossPos);
+    this.group.add(bomb);
+
+    const marker = new THREE.Mesh(
+      new THREE.RingGeometry(1.4, 1.85, 20),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+    );
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.copy(landingPos);
+    this.group.add(marker);
+
+    this.bossBombs.push({
+      bomb,
+      marker,
+      pos: this.bossPos.clone(),
+      target: landingPos,
+      vy: -2
+    });
+  }
+
+  updateBossBombs(dt, frog) {
+    for (let i = this.bossBombs.length - 1; i >= 0; i--) {
+      const b = this.bossBombs[i];
+      b.vy -= 14 * dt;
+      b.pos.x = THREE.MathUtils.lerp(b.pos.x, b.target.x, dt * 2.2);
+      b.pos.z = THREE.MathUtils.lerp(b.pos.z, b.target.z, dt * 2.2);
+      b.pos.y += b.vy * dt;
+      b.bomb.position.copy(b.pos);
+      b.bomb.rotation.x += dt * 4;
+
+      if (b.pos.y <= b.target.y + 0.35) {
+        audio.playExplosion();
+        if (this.particles) {
+          this.particles.spawnShockwave(b.target, 0xef4444);
+          this.particles.spawnSparks(b.target, 12);
+        }
+        if (frog && frog.position.distanceTo(b.target) < 2.4 && frog.invulnerableTimer <= 0) {
+          frog.takeHit(b.target, 1);
+        }
+        this.group.remove(b.bomb, b.marker);
+        this.bossBombs.splice(i, 1);
+      }
+    }
+  }
+
+  setVisible(visible) {
+    this.group.visible = visible;
+  }
+
+  reset() {
+    this.isVictory = false;
+    this.bossHp = this.bossMaxHp;
+    this.bossState = 'flying';
+    this.attackTimer = 2.4;
+    this.heldTrash = null;
+    if (this.helicopter) {
+      this.helicopter.mesh.visible = true;
+      this.helicopter.mesh.rotation.set(0, 0, 0);
+    }
+    this.bossBombs.forEach(b => this.group.remove(b.bomb, b.marker));
+    this.bossBombs = [];
+    this.thrownTrash.forEach(p => this.group.remove(p.mesh));
+    this.thrownTrash = [];
+    this.trashItems.forEach(t => {
+      t.active = true;
+      t.respawnTimer = 0;
+      t.mesh.visible = true;
+      t.mesh.position.copy(t.position);
+    });
+    this.bugs.forEach(b => {
+      b.alive = true;
+      b.mesh.visible = true;
+    });
+  }
+}

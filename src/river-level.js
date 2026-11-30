@@ -79,12 +79,14 @@ export class RiverLevel {
     this.waterMesh = null;
     this.waterFoam = null;
     this.waterTime = 0;
+    this.floatingProps = [];
     this.isGoalReached = false;
     this.onVictoryCallback = null;
 
     // Construcción del mundo del Río Caudaloso
     this.buildTerrain();
     this.buildWater();
+    this.buildPollutedProps();
     this.buildStartBank();
     this.buildRiverLogs();
     this.buildIslands();
@@ -200,6 +202,119 @@ export class RiverLevel {
     this.group.add(this.waterFoam);
 
     this.updatePollutedWater();
+  }
+
+  // Barriles tóxicos, heces flotantes, tuberías de desagüe y vegetación para llenar el ambiente del río
+  buildPollutedProps() {
+    const barrelBodyMat = new THREE.MeshLambertMaterial({ color: 0x3b6e28, flatShading: true });
+    const barrelRustMat = new THREE.MeshLambertMaterial({ color: 0x6b3a24, flatShading: true });
+    const hazardMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    const sludgeMat = new THREE.MeshBasicMaterial({ color: 0x84cc16, transparent: true, opacity: 0.8 });
+    const wasteMat = new THREE.MeshLambertMaterial({ color: 0x4b2e13, flatShading: true });
+    const wasteDarkMat = new THREE.MeshLambertMaterial({ color: 0x331d0a, flatShading: true });
+    const pipeMat = new THREE.MeshLambertMaterial({ color: 0x475569, flatShading: true });
+    const rockMat = new THREE.MeshLambertMaterial({ color: 0x4b5563, flatShading: true });
+    const reedMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f, flatShading: true });
+
+    // 1. Barriles tóxicos flotando o semihundidos en el agua
+    for (let i = 0; i < 24; i++) {
+      const z = -8 - i * 8.6 + (Math.sin(i * 2.1) * 1.8);
+      const x = (i % 2 === 0 ? -1 : 1) * (4.5 + (i % 4) * 2.1);
+      const barrel = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 1.35, 10),
+        i % 3 === 0 ? barrelRustMat : barrelBodyMat
+      );
+      barrel.add(body);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.57, 0.57, 0.22, 10), hazardMat);
+      barrel.add(band);
+      const spill = new THREE.Mesh(new THREE.CircleGeometry(0.9, 8), sludgeMat);
+      spill.rotation.x = -Math.PI / 2;
+      spill.position.y = -0.15;
+      barrel.add(spill);
+
+      barrel.position.set(x, RIVER_CONFIG.WATER_Y + 0.12, z);
+      barrel.rotation.set(0.35 + (i % 3) * 0.25, i * 0.9, 0.4 * (i % 2 ? 1 : -1));
+      this.group.add(barrel);
+      this.floatingProps.push({
+        mesh: barrel,
+        baseY: RIVER_CONFIG.WATER_Y + 0.12,
+        phase: i * 0.85,
+        bobAmp: 0.12,
+        rotAmp: 0.1
+      });
+    }
+
+    // 2. Heces fecales / desechos orgánicos flotando en el río
+    for (let i = 0; i < 30; i++) {
+      const z = -4 - i * 7.0 + Math.cos(i * 1.7) * 1.5;
+      const x = Math.sin(i * 2.4) * 10.5;
+      const clump = new THREE.Group();
+      const mat = i % 2 === 0 ? wasteMat : wasteDarkMat;
+
+      const base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 0), mat);
+      base.scale.set(1.2, 0.65, 1.1);
+      clump.add(base);
+
+      const mid = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), mat);
+      mid.position.set(0.06, 0.22, -0.04);
+      mid.scale.set(1.1, 0.7, 1.0);
+      clump.add(mid);
+
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.26, 6), mat);
+      tip.position.set(0.08, 0.42, -0.04);
+      tip.rotation.z = -0.25;
+      clump.add(tip);
+
+      clump.position.set(x, RIVER_CONFIG.WATER_Y + 0.04, z);
+      clump.rotation.y = i * 1.3;
+      this.group.add(clump);
+      this.floatingProps.push({
+        mesh: clump,
+        baseY: RIVER_CONFIG.WATER_Y + 0.04,
+        phase: i * 1.1,
+        bobAmp: 0.08,
+        rotAmp: 0.14
+      });
+    }
+
+    // 3. Tuberías de desagüe de TALACORP en los acantilados
+    for (let i = 0; i < 10; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const z = -16 - i * 20;
+      const pipeGroup = new THREE.Group();
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 4.5, 8), pipeMat);
+      pipe.rotation.z = Math.PI / 2;
+      pipeGroup.add(pipe);
+      const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.65, 3.2, 6), wasteMat);
+      stream.position.set(-side * 1.9, -1.6, 0);
+      pipeGroup.add(stream);
+      pipeGroup.position.set(side * 12.2, 3.0, z);
+      this.group.add(pipeGroup);
+    }
+
+    // 4. Rocas y juncos en las orillas para dar más volumen al entorno
+    for (let i = 0; i < 36; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const z = 8 - i * 6.5;
+      const x = side * (11.5 + (i % 3) * 1.1);
+      const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.8 + (i % 3) * 0.45, 0),
+        rockMat
+      );
+      rock.position.set(x, 0.25, z);
+      rock.scale.set(1.2, 0.8, 1.1);
+      rock.rotation.set(i * 0.4, i * 0.7, 0);
+      this.group.add(rock);
+
+      // Juncos junto a las rocas
+      for (let r = 0; r < 3; r++) {
+        const reed = new THREE.Mesh(new THREE.ConeGeometry(0.08, 1.8 + r * 0.35, 4), reedMat);
+        reed.position.set(x - side * 0.6 + (r - 1) * 0.25, 0.9, z + (r - 1) * 0.3);
+        reed.rotation.z = side * 0.12;
+        this.group.add(reed);
+      }
+    }
   }
 
   updatePollutedWater() {
@@ -560,6 +675,11 @@ export class RiverLevel {
     this.updatePollutedWater();
     if (this.waterFoam) {
       this.waterFoam.position.z = -115 + ((this.waterTime * 14) % 18);
+    }
+    for (let i = 0; i < this.floatingProps.length; i++) {
+      const item = this.floatingProps[i];
+      item.mesh.position.y = item.baseY + Math.sin(this.waterTime * 2.4 + item.phase) * item.bobAmp;
+      item.mesh.rotation.z += Math.sin(this.waterTime * 1.8 + item.phase) * item.rotAmp * dt;
     }
 
     // 2. Giro del Loto Dorado

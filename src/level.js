@@ -989,20 +989,13 @@ export class Level {
       new THREE.Vector3(-48.0, 0.2, 10.0),
       new THREE.Vector3(50.0, 0.2, 5.0),
       new THREE.Vector3(20.0, 0.2, -45.0),
-      new THREE.Vector3(-25.0, 0.2, -50.0),
-
-      // En plataformas del tronco del árbol (ascenso)
-      new THREE.Vector3(-4.5, 4.5, 10.5), // Escalón 1
-      new THREE.Vector3(-8.2, 7.2, 8.8),   // Escalón 2
-      new THREE.Vector3(3.5, 10.5, 9.8),  // Repisa siguiente
-      new THREE.Vector3(8.5, 13.5, 6.0),
-      new THREE.Vector3(9.5, 17.0, -1.0),
-      new THREE.Vector3(5.5, 20.5, -8.0),
-      new THREE.Vector3(-2.0, 24.5, -9.5),
-      new THREE.Vector3(-7.5, 28.0, -5.5)
+      new THREE.Vector3(-25.0, 0.2, -50.0)
     ];
 
     coinPositions.forEach(pos => {
+      if (pos.y > 1 && pos.y < WORLD.TRUNK_HEIGHT && Math.hypot(pos.x, pos.z) < trunkRadiusAt(pos.y) + 0.9) {
+        return;
+      }
       this.coins.push(new Coin(this.scene, pos));
     });
   }

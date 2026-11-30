@@ -13,6 +13,7 @@ export class SwampFly {
 
     this.mesh = new THREE.Group();
     this.createModel();
+    this.mesh.scale.setScalar(1.00);
     this.scene.add(this.mesh);
   }
 

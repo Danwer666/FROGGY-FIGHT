@@ -14,6 +14,7 @@ import { DeathSequence } from './death-sequence.js';
 import { VictoryCelebration } from './victory-celebration.js';
 import { SummitCutscene } from './summit-cutscene.js';
 import { RiverLevel } from './river-level.js';
+import { Level3 } from './level3.js';
 
 const BOSS_DEFEAT_DELAY = 2;
 
@@ -30,8 +31,10 @@ class Game {
     this.currentLevel = 1;
     this.level1 = null;
     this.level2 = null;
+    this.level3 = null;
     this.level1Group = null;
     this.level2Group = null;
+    this.level3Group = null;
     this.victoryLevel = 1;
 
     this.input = new InputManager();
@@ -117,6 +120,15 @@ class Game {
 
     this.level2.onVictoryCallback = () => {
       this.startVictory(2);
+    };
+
+    // Nivel 3: Frogbert vs Pato Lemus en Helicóptero
+    this.level3Group = new THREE.Group();
+    this.scene.add(this.level3Group);
+    this.level3 = new Level3(this.level3Group, this.particles);
+    this.level3Group.visible = false;
+    this.level3.onVictoryCallback = () => {
+      this.startVictory(3);
     };
 
     this.player = new Player(this.scene, this.particles);
@@ -214,6 +226,23 @@ class Game {
         const utilBtns = document.getElementById('utility-buttons');
         if (utilBtns) utilBtns.style.display = 'flex';
         this.switchLevel(2);
+      };
+    }
+
+    // Botón JUGAR DIRECTAMENTE NIVEL 3
+    const startLvl3Btn = document.getElementById('btn-start-level3');
+    if (startLvl3Btn) {
+      startLvl3Btn.addEventListener('mouseenter', () => audio.playMenuHover());
+      startLvl3Btn.addEventListener('focus', () => audio.playMenuHover());
+      startLvl3Btn.onclick = () => {
+        this.titleRoutine?.dispose();
+        this.titleRoutine = null;
+        audio.init();
+        audio.playMenuSelect();
+        document.getElementById('start-screen').style.display = 'none';
+        const utilBtns = document.getElementById('utility-buttons');
+        if (utilBtns) utilBtns.style.display = 'flex';
+        this.switchLevel(3);
       };
     }
 
@@ -348,11 +377,22 @@ class Game {
     if (pauseSwitchBtn) {
       pauseSwitchBtn.onclick = () => {
         this.togglePause();
-        if (this.currentLevel === 1) {
+        if (this.currentLevel === 3) {
+      this.switchLevel(1);
+      return;
+    } else if (this.currentLevel === 1) {
           this.switchLevel(2);
         } else {
           this.switchLevel(1);
         }
+      };
+    }
+
+    const pauseLevel3Btn = document.getElementById('btn-pause-level3');
+    if (pauseLevel3Btn) {
+      pauseLevel3Btn.onclick = () => {
+        this.togglePause();
+        this.switchLevel(3);
       };
     }
 
@@ -399,7 +439,10 @@ class Game {
     if (!this.player || this.state !== 'playing') return;
     const warpBtn = document.getElementById('btn-warp');
 
-    if (this.currentLevel === 1) {
+    if (this.currentLevel === 3) {
+      this.switchLevel(1);
+      return;
+    } else if (this.currentLevel === 1) {
       const toSummit = this.player.position.y < WORLD.TRUNK_HEIGHT - 10;
       if (toSummit) {
         // Teletransportar directamente a la cima frente a la arena del jefe
@@ -472,9 +515,47 @@ class Game {
     const pauseSwitchBtn = document.getElementById('btn-pause-switch-level');
     const warpBtn = document.getElementById('btn-warp');
 
-    if (targetLevel === 2) {
+    if (targetLevel === 3) {
+      this.level1Group.visible = false;
+      this.level2Group.visible = false;
+      this.level3Group.visible = true;
+      this.level = this.level3;
+      this.boss.mesh.visible = false;
+      this.player.hasTrunkCollision = false;
+      this.tpCamera.mode = 'level2';
+
+      if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌲 CAMBIAR A NIVEL 1 (ÁRBOL)';
+      if (warpBtn) warpBtn.textContent = '🌲 VOLVER A NIVEL 1';
+
+      if (!fromCheckpoint) {
+        this.level3.reset();
+      }
+      const spawn = new THREE.Vector3(0, 1.8, 8.0);
+      this.player.position.copy(spawn);
+      this.player.prevPosition.copy(spawn);
+      this.player.lastCheckpoint.copy(spawn);
+      this.player.velocity.set(0, 0, 0);
+      this.player.platformImpulse.set(0, 0, 0);
+      this.player.fallPeakY = spawn.y;
+      this.player.fallDamageUnlocked = false;
+      this.player.isGrounded = true;
+      this.player.facingAngle = Math.PI;
+      this.player.mesh.rotation.y = Math.PI;
+
+      this.tpCamera.resetPosition(0);
+      audio.setTrack('boss');
+
+      this.hud.showDialogue(
+        'NIVEL 3: PATO LEMUS EN EL HELICÓPTERO',
+        [
+          '¡Pato Lemus intenta escapar sobre la desembocadura del río contaminado!',
+          'Agarra la basura del río con [CLIC / E] y vuelve a pulsar [CLIC / E] para lanzársela al helicóptero y derribarlo.'
+        ]
+      );
+    } else if (targetLevel === 2) {
       this.level1Group.visible = false;
       this.level2Group.visible = true;
+      this.level3Group.visible = false;
       this.level = this.level2;
       this.boss.mesh.visible = false;
       this.player.hasTrunkCollision = false;
@@ -513,6 +594,7 @@ class Game {
     } else {
       this.level1Group.visible = true;
       this.level2Group.visible = false;
+      this.level3Group.visible = false;
       this.level = this.level1;
       this.boss.mesh.visible = true;
       this.player.hasTrunkCollision = true;
@@ -584,8 +666,8 @@ class Game {
   }
 
   restartGame({ fromCheckpoint = false } = {}) {
-    if (this.currentLevel === 2) {
-      this.switchLevel(2, { fromCheckpoint });
+    if (this.currentLevel === 2 || this.currentLevel === 3) {
+      this.switchLevel(this.currentLevel, { fromCheckpoint });
       return;
     }
 
@@ -703,10 +785,11 @@ class Game {
     if (this.state === 'victory' && this.celebration) {
       this.celebration.update(dt);
       if (this.celebration.time >= 3.0 && this.hud.victoryScreen.style.display !== 'flex') {
+        const wonLevel = this.victoryLevel || this.currentLevel;
         this.hud.showVictory({
-          level: this.victoryLevel || this.currentLevel,
+          level: wonLevel,
           onNextLevel: () => {
-            this.switchLevel(2);
+            this.switchLevel(wonLevel === 2 ? 3 : 2);
           },
           onRestartLevel1: () => {
             this.switchLevel(1);
@@ -716,6 +799,9 @@ class Game {
           },
           onReplayLevel2: () => {
             this.switchLevel(2);
+          },
+          onReplayLevel3: () => {
+            this.switchLevel(3);
           }
         });
       }
@@ -767,7 +853,12 @@ class Game {
       this.level.update(dt, this.player, this.hud, this.input);
       this.tpCamera.update(dt);
 
-      if (this.currentLevel === 2) {
+      if (this.currentLevel === 3) {
+        const warpBtn = document.getElementById('btn-warp');
+        if (warpBtn && warpBtn.textContent !== '🌲 VOLVER A NIVEL 1') {
+          warpBtn.textContent = '🌲 VOLVER A NIVEL 1';
+        }
+      } else if (this.currentLevel === 2) {
         const warpBtn = document.getElementById('btn-warp');
         if (warpBtn) {
           const nearGoal = this.player.position.z <= -200;
@@ -775,12 +866,6 @@ class Game {
           if (warpBtn.textContent !== targetLabel) {
             warpBtn.textContent = targetLabel;
           }
-        }
-
-        const controlsHint = document.getElementById('controls-hint');
-        if (controlsHint) {
-          controlsHint.innerHTML = '🌊 <b>NIVEL 2: EL RÍO CAUDALOSO</b> &nbsp;|&nbsp; <b>[WASD]</b>: Avanzar río abajo &nbsp;|&nbsp; <b>[ESPACIO]</b>: Cargar Salto &nbsp;|&nbsp; <b>[E / Clic]</b>: Lianas';
-          controlsHint.style.borderColor = '#00bcd4';
         }
       } else {
         const height = this.player.position.y;

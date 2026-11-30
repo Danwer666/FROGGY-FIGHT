@@ -42,7 +42,7 @@ export class Player {
     this.lives = 3;
     this.bugsEaten = 0;
     this.coins = 0;
-    this.totalBugsForLife = 20;
+    this.totalBugsForLife = 10;
     this.lastCheckpoint = new THREE.Vector3(0, 1.6, 11);
     this.invulnerableTimer = 0;
     this.fallPeakY = this.position.y;

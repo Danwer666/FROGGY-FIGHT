@@ -60,7 +60,7 @@ export class HUD {
     }
     // 1. Contador de vidas, bichos y monedas
     if (this.livesElem) this.livesElem.textContent = `x ${player.lives}`;
-    if (this.bugsElem) this.bugsElem.textContent = `${player.bugsEaten % 20} / 20`;
+    if (this.bugsElem) this.bugsElem.textContent = `${player.bugsEaten % 10} / 10`;
     if (this.coinsElem) this.coinsElem.textContent = `x ${player.coins.toString().padStart(2, '0')}`;
 
     // La subida no abre conversaciones: E y espacio quedan para jugar.
@@ -69,7 +69,9 @@ export class HUD {
 
     // 2. Altitud y sector del ascenso / progreso del río
     if (this.altitudeElem) {
-      if (window.__game && window.__game.currentLevel === 2) {
+      if (window.__game && window.__game.currentLevel === 3) {
+        this.altitudeElem.textContent = '🚁 NIVEL 3: DESEMBOCADURA — ¡LANZA BASURA AL HELICÓPTERO!';
+      } else if (window.__game && window.__game.currentLevel === 2) {
         const startZ = 8.0;
         const totalDist = 232.0;
         const distTraveled = Math.max(0, Math.min(totalDist, Math.round(startZ - player.position.z)));
@@ -99,10 +101,21 @@ export class HUD {
     }
 
     // 3. Barra del Jefe si está activo (transform scaleX para 60fps sin reflows)
-    if (window.__game && window.__game.currentLevel === 2) {
+    const bossTitle = this.bossBarContainer?.querySelector('.boss-title');
+    if (window.__game && window.__game.currentLevel === 3 && level) {
+      if (level.bossState !== 'defeated') {
+        this.bossBarContainer.style.display = 'block';
+        if (bossTitle) bossTitle.textContent = 'PATO LEMUS - HELICÓPTERO TALACORP';
+        const ratio = Math.max(0, level.bossHp / level.bossMaxHp);
+        this.bossBarFill.style.transform = `scaleX(${ratio})`;
+      } else {
+        this.bossBarContainer.style.display = 'none';
+      }
+    } else if (window.__game && window.__game.currentLevel === 2) {
       this.bossBarContainer.style.display = 'none';
     } else if (boss && boss.state !== 'dormant' && boss.state !== 'defeated' && (player.position.y >= WORLD.TRUNK_HEIGHT || (boss.hp < boss.maxHp && player.position.y >= WORLD.TRUNK_HEIGHT - 5))) {
       this.bossBarContainer.style.display = 'block';
+      if (bossTitle) bossTitle.textContent = 'TALABOT TITÁN - SERIE 64';
       const ratio = Math.max(0, boss.hp / boss.maxHp);
       this.bossBarFill.style.transform = `scaleX(${ratio})`;
     } else {
@@ -242,7 +255,7 @@ export class HUD {
 
   showVictory(options = {}) {
     this.victoryScreen.style.display = 'flex';
-    const isLevel2 = (typeof options === 'object' && options.level === 2);
+    const victoryLevel = typeof options === 'object' ? (options.level || 1) : 1;
     const title = this.victoryScreen.querySelector('h1');
     const story = this.victoryScreen.querySelector('.story-card');
     const restartBtn = document.getElementById('btn-victory-restart');
@@ -260,14 +273,28 @@ export class HUD {
       }
     }
 
-    if (isLevel2) {
-      if (title) title.innerHTML = `¡VICTORIA TOTAL!<br><span style="font-size: 16px; color: #f1c40f;">¡HAS CONQUISTADO EL RÍO CAUDALOSO!</span>`;
-      if (story) story.innerHTML = `¡Extraordinario, Frogbert! Has cruzado los rápidos más feroces saltando de tronco en tronco y alcanzando el Templo Sagrado al final del río.<br>¡El valle y todos los animales celebran tu hazaña!`;
+    if (victoryLevel === 3) {
+      if (title) title.innerHTML = `¡VICTORIA TOTAL!<br><span style="font-size: 16px; color: #f1c40f;">¡DERROTASTE A PATO LEMUS!</span>`;
+      if (story) story.innerHTML = `¡Increíble, Frogbert! Derribaste el helicóptero de Pato Lemus usando la misma basura de TALACORP.<br>¡El bosque, el río y todo el pantano quedan a salvo!`;
       nextBtn.textContent = '🏆 JUGAR DE NUEVO (NIVEL 1)';
       nextBtn.onclick = () => {
         this.victoryScreen.style.display = 'none';
-        if (typeof options === 'function') options();
-        else if (options.onRestartGame) options.onRestartGame();
+        if (options.onRestartGame) options.onRestartGame();
+      };
+      if (restartBtn) {
+        restartBtn.textContent = '🚁 REPETIR NIVEL 3 (PATO LEMUS)';
+        restartBtn.onclick = () => {
+          this.victoryScreen.style.display = 'none';
+          if (options.onReplayLevel3) options.onReplayLevel3();
+        };
+      }
+    } else if (victoryLevel === 2) {
+      if (title) title.innerHTML = `¡NIVEL 2 COMPLETADO!<br><span style="font-size: 16px; color: #f1c40f;">¡HAS CRUZADO EL RÍO CONTAMINADO!</span>`;
+      if (story) story.innerHTML = `¡Extraordinario, Frogbert! Llegaste al Santuario al final del río, pero Pato Lemus sobrevuela la desembocadura en su helicóptero.<br><strong>¡Agarra basura del río y lánzasela para derribarlo!</strong>`;
+      nextBtn.textContent = '🚁 CONTINUAR AL NIVEL 3 (PATO LEMUS)';
+      nextBtn.onclick = () => {
+        this.victoryScreen.style.display = 'none';
+        if (options.onNextLevel) options.onNextLevel();
       };
       if (restartBtn) {
         restartBtn.textContent = '🌊 REPETIR NIVEL 2 (RÍO)';
