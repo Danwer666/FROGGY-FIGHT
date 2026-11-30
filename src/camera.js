@@ -19,7 +19,8 @@ export class ThirdPersonCamera {
     this.currentYaw = 0;
     this.manualYaw = 0;
     this.pitch = 0.32;
-    this.distance = 11.2;
+    this.baseDistance = 11.2;
+    this.distance = this.baseDistance;
     this.mode = 'orbit'; // 'orbit' | 'level2'
 
     this.minPitch = -0.05;
@@ -117,9 +118,13 @@ export class ThirdPersonCamera {
     // Suavizado angular sin saltos de 360°
     this.currentYaw = lerpAngle(this.currentYaw, desiredYaw, dt * 6.5);
 
-    // 3. Inclinación dinámica de pitch (durante caídas rápidas mira hacia abajo)
-    let currentPitch = this.pitch;
-    if (this.target.velocity && this.target.velocity.y < -4.0) {
+    // 3. Inclinación dinámica de pitch y distancia (al apuntar al jefe se aleja para ver mejor la arena)
+    const isAimingBoss = Boolean(this.target && this.target.isSwingingBoss);
+    const targetDistance = isAimingBoss ? 17.5 : this.baseDistance;
+    this.distance = THREE.MathUtils.lerp(this.distance, targetDistance, dt * (isAimingBoss ? 5.0 : 3.5));
+
+    let currentPitch = isAimingBoss ? Math.max(this.pitch, 0.5) : this.pitch;
+    if (!isAimingBoss && this.target.velocity && this.target.velocity.y < -4.0) {
       const dropFactor = Math.min(Math.abs(this.target.velocity.y) / 25.0, 1.0);
       currentPitch = THREE.MathUtils.lerp(this.pitch, Math.min(this.pitch + 0.18, this.maxPitch), dropFactor);
     }

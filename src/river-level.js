@@ -166,15 +166,18 @@ export class RiverLevel {
     return pine;
   }
 
-  // 2. Agua del Río Animada
+  // 2. Agua del Río Animada (azul con manchas cambiantes negras y café por contaminación)
   buildWater() {
     const waterLength = 270;
-    const waterGeo = new THREE.PlaneGeometry(30, waterLength, 20, 40);
+    const waterGeo = new THREE.PlaneGeometry(30, waterLength, 24, 54);
+    const vertexCount = waterGeo.attributes.position.count;
+    waterGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3));
 
     const waterMat = new THREE.MeshLambertMaterial({
-      color: 0x127682,
+      color: 0xffffff,
+      vertexColors: true,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.88,
       flatShading: true
     });
 
@@ -183,18 +186,61 @@ export class RiverLevel {
     this.waterMesh.position.set(0, RIVER_CONFIG.WATER_Y, -115);
     this.group.add(this.waterMesh);
 
-    // Capa de espuma y ondas superficiales
+    // Capa de espuma y residuos superficiales
     const foamGeo = new THREE.PlaneGeometry(28, waterLength, 10, 20);
     const foamMat = new THREE.MeshBasicMaterial({
-      color: 0xa5f3fc,
+      color: 0x7fa39c,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.24,
       wireframe: true
     });
     this.waterFoam = new THREE.Mesh(foamGeo, foamMat);
     this.waterFoam.rotation.x = -Math.PI / 2;
     this.waterFoam.position.set(0, RIVER_CONFIG.WATER_Y + 0.04, -115);
     this.group.add(this.waterFoam);
+
+    this.updatePollutedWater();
+  }
+
+  updatePollutedWater() {
+    if (!this.waterMesh) return;
+    const pos = this.waterMesh.geometry.attributes.position;
+    const colors = this.waterMesh.geometry.attributes.color;
+    const t = this.waterTime;
+
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+
+      // Onda suave de corriente río abajo
+      const wave = Math.sin(x * 0.35 + t * 2.1) * 0.06 + Math.cos(y * 0.14 - t * 2.6) * 0.06;
+      pos.setZ(i, wave);
+
+      // Mezcla dinámica entre azul (#1577a6), café lodo (#4a3219) y negro petróleo (#0c1012)
+      const plume = Math.sin(y * 0.065 - t * 1.15 + Math.sin(x * 0.22 + t * 0.45) * 1.6);
+      const swirl = Math.cos(x * 0.18 + y * 0.04 - t * 0.75);
+      const pollution = THREE.MathUtils.clamp((plume * 0.65 + swirl * 0.35 + 0.2) * 0.75, 0, 1);
+
+      let r, g, b;
+      if (pollution < 0.55) {
+        // Azul río -> Café contaminado
+        const k = pollution / 0.55;
+        r = THREE.MathUtils.lerp(0.08, 0.29, k);
+        g = THREE.MathUtils.lerp(0.47, 0.20, k);
+        b = THREE.MathUtils.lerp(0.65, 0.10, k);
+      } else {
+        // Café contaminado -> Negro petróleo
+        const k = (pollution - 0.55) / 0.45;
+        r = THREE.MathUtils.lerp(0.29, 0.05, k);
+        g = THREE.MathUtils.lerp(0.20, 0.06, k);
+        b = THREE.MathUtils.lerp(0.10, 0.07, k);
+      }
+
+      colors.setXYZ(i, r, g, b);
+    }
+
+    pos.needsUpdate = true;
+    colors.needsUpdate = true;
   }
 
   // 3. Orilla de Inicio (Muelle y Césped)
@@ -510,7 +556,8 @@ export class RiverLevel {
   update(dt, frog, hud = null, input = null) {
     this.waterTime += dt;
 
-    // 1. Animación del agua y espuma (efecto de río rápido)
+    // 1. Animación del agua contaminada y espuma (efecto de río rápido)
+    this.updatePollutedWater();
     if (this.waterFoam) {
       this.waterFoam.position.z = -115 + ((this.waterTime * 14) % 18);
     }

@@ -447,6 +447,8 @@ class Game {
   switchLevel(targetLevel, { fromCheckpoint = false } = {}) {
     this.celebration?.dispose();
     this.celebration = null;
+    this.victoryLevel = null;
+    this.bossDefeatTime = 0;
     document.body.classList.remove('is-victory');
     this.hud.victoryScreen.style.display = 'none';
 
@@ -454,6 +456,16 @@ class Game {
     this.deathSequence = null;
     document.body.classList.remove('is-dying');
     this.hud.gameOverScreen.style.display = 'none';
+    this.input?.releaseInputs();
+
+    this.boss?.shockwaves?.forEach(wave => wave.dispose());
+    if (this.boss) this.boss.shockwaves = [];
+    this.player.lives = 3;
+    this.player.fallDamageFlash = 0;
+    this.player.isSwingingBoss = false;
+    this.player.currentBoss = null;
+    this.player.isChargingJump = false;
+    this.player.chargeTime = 0;
 
     this.currentLevel = targetLevel;
 
@@ -471,7 +483,12 @@ class Game {
       if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌲 CAMBIAR A NIVEL 1 (ÁRBOL)';
       if (warpBtn) warpBtn.textContent = '🌊 META DEL RÍO';
 
-      const spawn = fromCheckpoint ? this.player.lastCheckpoint.clone() : new THREE.Vector3(0, 1.6, 8.0);
+      const riverStart = new THREE.Vector3(0, 1.6, 8.0);
+      const hasValidRiverCheckpoint = fromCheckpoint && this.player.lastCheckpoint && this.player.lastCheckpoint.y <= 5.0;
+      const spawn = hasValidRiverCheckpoint ? this.player.lastCheckpoint.clone() : riverStart;
+      if (!fromCheckpoint) {
+        this.level2.reset();
+      }
       this.player.position.copy(spawn);
       this.player.prevPosition.copy(spawn);
       this.player.lastCheckpoint.copy(spawn);
@@ -685,7 +702,7 @@ class Game {
 
     if (this.state === 'victory' && this.celebration) {
       this.celebration.update(dt);
-      if (this.celebration.time >= 6.5 && this.hud.victoryScreen.style.display !== 'flex') {
+      if (this.celebration.time >= 3.0 && this.hud.victoryScreen.style.display !== 'flex') {
         this.hud.showVictory({
           level: this.victoryLevel || this.currentLevel,
           onNextLevel: () => {

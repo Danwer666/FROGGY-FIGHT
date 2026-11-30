@@ -216,16 +216,31 @@ export class Player {
   }
 
   createShadow() {
-    const shadowGeo = new THREE.PlaneGeometry(1.7, 1.7);
+    const shadowGeo = new THREE.PlaneGeometry(1.75, 1.75);
     const shadowMat = new THREE.MeshBasicMaterial({
       map: Textures.createBlobShadow(),
       transparent: true,
       depthWrite: false,
-      opacity: 0.8
+      opacity: 0.85
     });
     this.shadow = new THREE.Mesh(shadowGeo, shadowMat);
     this.shadow.rotation.x = -Math.PI / 2;
+    this.shadow.renderOrder = 2;
     this.scene.add(this.shadow);
+
+    // Aro indicador de aterrizaje: visible cuando Frogbert está en el aire para ubicar la caída con precisión
+    const ringGeo = new THREE.RingGeometry(0.45, 0.57, 28);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x86efac,
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false
+    });
+    this.shadowRing = new THREE.Mesh(ringGeo, ringMat);
+    this.shadowRing.rotation.x = -Math.PI / 2;
+    this.shadowRing.renderOrder = 3;
+    this.shadowRing.visible = false;
+    this.scene.add(this.shadowRing);
   }
 
   createTongueVisual() {
@@ -933,13 +948,27 @@ export class Player {
     });
 
     if (groundY > -900) {
-      this.shadow.visible = true;
-      this.shadow.position.set(this.position.x, groundY + 0.03, this.position.z);
       const heightAbove = Math.max(0, this.position.y - groundY);
-      const scale = Math.max(0.4, 1.25 - heightAbove * 0.07);
+      const scale = Math.max(0.55, 1.18 - heightAbove * 0.035);
+      this.shadow.visible = true;
+      this.shadow.position.set(this.position.x, groundY + 0.04, this.position.z);
       this.shadow.scale.set(scale, scale, 1);
+      this.shadow.material.opacity = Math.max(0.45, 0.85 - heightAbove * 0.025);
+
+      if (this.shadowRing) {
+        if (heightAbove > 0.18) {
+          const ringScale = Math.min(1.35, 0.92 + heightAbove * 0.03);
+          this.shadowRing.visible = true;
+          this.shadowRing.position.set(this.position.x, groundY + 0.045, this.position.z);
+          this.shadowRing.scale.set(ringScale, ringScale, 1);
+          this.shadowRing.material.opacity = Math.max(0.18, 0.44 - heightAbove * 0.012);
+        } else {
+          this.shadowRing.visible = false;
+        }
+      }
     } else {
       this.shadow.visible = false;
+      if (this.shadowRing) this.shadowRing.visible = false;
     }
   }
 

@@ -747,8 +747,8 @@ export class BossTalabotTitan {
       this.trajectoryArrow.rotation.y = throwDirAngle;
     }
 
-    // Lanzar al pulsar ESPACIO, Clic o tras tiempo máximo
-    const wantsThrow = (input && (input.keys.jumpPressed || input.keys.actionPressed)) || (this.subTimer > 6.0);
+    // Lanzar al pulsar Clic / E / Enter o tras tiempo máximo
+    const wantsThrow = (input && input.keys.tonguePressed) || (this.subTimer > 6.0);
     if (wantsThrow && this.subTimer > 0.4) {
       this.throwBoss(frog, camera);
     }
