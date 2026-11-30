@@ -9,7 +9,7 @@ export class Player {
     this.scene = scene;
     this.particles = particles;
     this.mesh = new THREE.Group();
-    
+
     // Físicas y movimiento
     this.position = new THREE.Vector3(0, 1.6, 11);
     this.prevPosition = this.position.clone();
@@ -25,8 +25,9 @@ export class Player {
     this.chargeTime = 0;
     this.airChargeTime = 0;
     this.isChargingJump = false;
+    this.isChargedJumpAir = false;
     this.hitstopTimer = 0;
-    
+
     // Estado de la lengua (mecánica de balanceo y caza)
     this.tongueState = 'idle'; // 'idle' | 'shooting' | 'attached' | 'retracting' | 'grab_boss'
     this.tongueTarget = null;
@@ -82,7 +83,7 @@ export class Player {
     this.frogMat = null;
     this.bellyMat = null;
     this.robotGear = null;
-    
+
     // Animación
     this.animTime = 0;
     this.facingAngle = 0;
@@ -160,8 +161,8 @@ export class Player {
       pupil.position.set(x, 0.58, 0.57);
       this.modelContainer.add(pupil);
       this.pupils.push(pupil);
-      const glint = new THREE.Mesh(new THREE.SphereGeometry(.035,5,4), eyeWhiteMat);
-      glint.position.set(-.035,.045,.105); pupil.add(glint);
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(.035, 5, 4), eyeWhiteMat);
+      glint.position.set(-.035, .045, .105); pupil.add(glint);
     });
 
     // 3. Boca cómica con lengua asomando
@@ -597,9 +598,7 @@ export class Player {
       this.velocity.z *= 0.8;
     }
 
-    // Gravedad asimétrica estilo Mario Bros: subida ágil y caída firme
-    const fallMult = this.velocity.y < 0 ? 1.25 : 1.0;
-    this.velocity.y += this.gravity * fallMult * dt;
+    this.velocity.y += this.gravity * dt;
     this.position.x += (this.velocity.x + this.platformImpulse.x) * dt;
     this.position.y += this.velocity.y * dt;
     this.position.z += (this.velocity.z + this.platformImpulse.z) * dt;
@@ -669,14 +668,15 @@ export class Player {
       if (this.coyoteTime > 0 || this.isGrounded) {
         const activeJump = this.highJumpTimer > 0 ? this.jumpForce * 1.4 : this.jumpForce;
         const jumpVel = isShortTap
-          ? activeJump * 1.12
-          : activeJump * (1.18 + chargeRatio * 0.38);
+          ? activeJump * 0.85
+          : activeJump * (0.85 + chargeRatio * 0.45);
         this.velocity.y = jumpVel;
+        this.isChargedJumpAir = !isShortTap;
         this.isGrounded = false;
         this.coyoteTime = 0;
         this.jumpBuffer = 0;
         audio.playJump(isShortTap ? 0.55 : 0.7 + chargeRatio * 0.3);
-        this.squashStretch.set(0.76, 1.38, 0.76);
+        this.squashStretch.set(0.80, 1.38, 0.80);
         if (this.particles) {
           this.particles.spawnDustPuff(this.position, 6);
         }
@@ -686,8 +686,8 @@ export class Player {
       }
     }
 
-    // Altura variable estilo Mario Bros en saltos rápidos
-    if (!input.keys.isJumpHeld && !this.isChargingJump && this.velocity.y > 5.0 && this.tongueState !== 'attached') {
+    // Altura variable solo en saltos rápidos (no recortar cargados al soltar)
+    if (!input.keys.isJumpHeld && !this.isChargingJump && !this.isChargedJumpAir && this.velocity.y > 5.0 && this.tongueState !== 'attached') {
       this.velocity.y *= Math.exp(-dt * 12);
     }
   }
@@ -701,7 +701,7 @@ export class Player {
     if (this.tongueState === 'shooting') {
       this.tongueLength += dt * 48;
       const distToTarget = this.position.distanceTo(this.tongueAnchorPos);
-      
+
       this.updateTongueMesh(this.position, this.tongueAnchorPos, Math.min(this.tongueLength / distToTarget, 1.0));
 
       if (this.tongueLength >= distToTarget) {
@@ -1011,7 +1011,7 @@ export class Player {
       if (p.supportsFoot && !p.supportsFoot(this.position, footRadius)) return;
 
       const box = p.getBounds ? p.getBounds() : (p.box || (p.box = new THREE.Box3().setFromObject(p.mesh)));
-      
+
       // Huella horizontal sobre la plataforma
       if (
         this.position.x >= box.min.x - footRadius &&
@@ -1020,6 +1020,27 @@ export class Player {
         this.position.z <= box.max.z + footRadius
       ) {
         const topY = box.max.y;
+        // Colisión horizontal contra el borde de hojas/plataformas para no atravesarlas de lado
+        if (p.requiresLanding && this.position.y < topY - 0.25 && this.position.y + 0.9 > box.min.y) {
+          const cx = (box.min.x + box.max.x) * 0.5;
+          const cz = (box.min.z + box.max.z) * 0.5;
+          const halfX = (box.max.x - box.min.x) * 0.5 + footRadius * 0.7;
+          const halfZ = (box.max.z - box.min.z) * 0.5 + footRadius * 0.7;
+          const dx = this.position.x - cx;
+          const dz = this.position.z - cz;
+          const penX = halfX - Math.abs(dx);
+          const penZ = halfZ - Math.abs(dz);
+          if (penX > 0 && penZ > 0) {
+            if (penX < penZ) {
+              this.position.x += dx >= 0 ? penX : -penX;
+              this.velocity.x = 0;
+            } else {
+              this.position.z += dz >= 0 ? penZ : -penZ;
+              this.velocity.z = 0;
+            }
+            return;
+          }
+        }
         if (p.requiresLanding && this.prevPosition.y < topY - .22) return;
         const dy = this.position.y - topY;
         const fallStep = Math.max(0.65, Math.abs(this.velocity.y * dt) + 0.35);
@@ -1039,6 +1060,7 @@ export class Player {
       this.position.y = bestGroundY;
       this.velocity.y = 0;
       this.isGrounded = true;
+      this.isChargedJumpAir = false;
 
       const fallDrop = this.fallPeakY - bestGroundY;
       this.fallPeakY = bestGroundY;
@@ -1073,7 +1095,7 @@ export class Player {
           this.jumpBuffer = 0;
         } else if (this.jumpBuffer > 0 && this.lives > 0) {
           const activeJump = this.highJumpTimer > 0 ? this.jumpForce * 1.4 : this.jumpForce;
-          this.velocity.y = activeJump * 1.12;
+          this.velocity.y = activeJump * 0.85;
           this.isGrounded = false;
           this.jumpBuffer = 0;
           this.coyoteTime = 0;

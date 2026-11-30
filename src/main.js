@@ -37,6 +37,7 @@ class Game {
     this.level3Group = null;
     this.victoryLevel = 1;
 
+    this.menuNavCooldown = 0;
     this.input = new InputManager();
     this.hud = new HUD();
     this.level = null;
@@ -866,6 +867,48 @@ class Game {
     this.state = 'playing';
   }
 
+  updateMenuGamepad(dt) {
+    if (this.state === 'playing' || this.state === 'cinematic') return;
+    if (this.menuNavCooldown > 0) this.menuNavCooldown = Math.max(0, this.menuNavCooldown - dt);
+
+    const modalIds = ['modal-options', 'modal-controls', 'modal-credits', 'modal-exit', 'shop-screen', 'pause-screen', 'game-over-screen', 'victory-screen', 'start-screen'];
+    let activeContainer = null;
+    for (const id of modalIds) {
+      const el = document.getElementById(id);
+      if (el && getComputedStyle(el).display !== 'none') {
+        activeContainer = el;
+        break;
+      }
+    }
+    if (!activeContainer) return;
+
+    const buttons = Array.from(activeContainer.querySelectorAll('button')).filter(b => !b.disabled && getComputedStyle(b).display !== 'none');
+    if (buttons.length === 0) return;
+
+    if (!buttons.includes(document.activeElement)) {
+      buttons[0].focus();
+    }
+
+    const move = (this.input.keys.backward || this.input.keys.right) ? 1 : (this.input.keys.forward || this.input.keys.left) ? -1 : 0;
+    if (move !== 0 && this.menuNavCooldown <= 0) {
+      const idx = buttons.indexOf(document.activeElement);
+      const nextIdx = (idx + move + buttons.length) % buttons.length;
+      buttons[nextIdx].focus();
+      audio.playMenuHover();
+      this.menuNavCooldown = 0.2;
+    }
+
+    if (this.input.keys.jumpPressed) {
+      const targetBtn = buttons.includes(document.activeElement) ? document.activeElement : buttons[0];
+      targetBtn?.click();
+      this.menuNavCooldown = 0.22;
+    } else if (this.input.gpState?.tongueHeld && this.menuNavCooldown <= 0 && activeContainer.id.startsWith('modal-')) {
+      const closeBtn = activeContainer.querySelector('.btn-close-submodal');
+      closeBtn?.click();
+      this.menuNavCooldown = 0.25;
+    }
+  }
+
   animate() {
     requestAnimationFrame(() => this.animate());
 
@@ -873,6 +916,7 @@ class Game {
     document.body.classList.toggle('is-playing', this.state === 'playing');
     document.body.classList.toggle('is-start', this.state === 'start');
     this.input.updateGamepad();
+    this.updateMenuGamepad(dt);
 
     if ((this.state === 'dying' || this.state === 'gameover') && this.deathSequence) {
       this.deathSequence.update();

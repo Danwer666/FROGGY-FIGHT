@@ -178,8 +178,8 @@ export class RoutePlatform {
 
   supportsFoot(position, radius) {
     if (this.type === 'safe') return true;
-    const x = (position.x - this.mesh.position.x) / (this.size.w * .48 + radius);
-    const z = (position.z - this.mesh.position.z) / (this.size.d * .48 + radius);
+    const x = (position.x - this.mesh.position.x) / (this.size.w * .54 + radius);
+    const z = (position.z - this.mesh.position.z) / (this.size.d * .54 + radius);
     return x * x + z * z <= 1;
   }
 
