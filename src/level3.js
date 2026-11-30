@@ -34,6 +34,8 @@ export class Level3 {
     this.attackTimer = 2.6;
     this.hurtTimer = 0;
     this.crashTimer = 0;
+    this.bladeSoundTimer = 0;
+    this.camera = null;
     this.bossPos = new THREE.Vector3(0, 9.5, -10);
 
     this.buildArena();
@@ -206,8 +208,9 @@ export class Level3 {
     }
   }
 
-  update(dt, frog, hud = null, input = null) {
+  update(dt, frog, hud = null, input = null, camera = null) {
     this.time += dt;
+    if (camera) this.camera = camera;
 
     // Actualizar moscas
     for (const bug of this.bugs) {
@@ -355,20 +358,28 @@ export class Level3 {
       proj.mesh.position.copy(proj.position);
       proj.mesh.rotation.x += dt * 10;
       proj.mesh.rotation.z += dt * 8;
+      if (this.particles && Math.random() < 0.45) {
+        this.particles.spawnDustPuff(proj.position, 1, 0xa3e635);
+      }
     }
   }
 
   damageBoss() {
     this.bossHp = Math.max(0, this.bossHp - 1);
     audio.playBossHit();
+    audio.playBossAlarm();
+    this.camera?.addTrauma(0.45);
     if (this.particles) {
-      this.particles.spawnSparks(this.bossPos, 24);
+      this.particles.spawnSparks(this.bossPos, 28);
       this.particles.spawnShockwave(this.bossPos, 0xfacc15);
+      this.particles.spawnDustPuff(this.bossPos, 12, 0x475569);
     }
 
     if (this.bossHp <= 0) {
       this.bossState = 'crashing';
       this.crashTimer = 0;
+      audio.playCrashLanding();
+      audio.playExplosion();
     } else {
       this.bossState = 'hurt';
       this.hurtTimer = 0.85;
@@ -393,8 +404,9 @@ export class Level3 {
       this.helicopter.mesh.position.copy(this.bossPos);
       this.helicopter.mesh.rotation.z += dt * 4.5;
       this.helicopter.mesh.rotation.y += dt * 6.0;
-      if (this.particles && Math.random() < 0.45) {
-        this.particles.spawnSparks(this.bossPos, 10);
+      if (this.particles && Math.random() < 0.65) {
+        this.particles.spawnSparks(this.bossPos, 14);
+        this.particles.spawnDustPuff(this.bossPos, 4, 0x334155);
       }
       if (this.crashTimer >= 1.8 && !this.isVictory) {
         this.isVictory = true;
@@ -402,6 +414,17 @@ export class Level3 {
         if (this.onVictoryCallback) this.onVictoryCallback();
       }
       return;
+    }
+
+    // Sonido periódico de aspas del helicóptero y humo si está dañado
+    this.bladeSoundTimer += dt;
+    if (this.bladeSoundTimer >= 0.24) {
+      this.bladeSoundTimer = 0;
+      audio.playHelicopterBlade();
+    }
+    if (this.bossHp <= 2 && this.particles && Math.random() < 0.35) {
+      this.particles.spawnDustPuff(this.bossPos, 2, 0x334155);
+      if (Math.random() < 0.3) this.particles.spawnSparks(this.bossPos, 3);
     }
 
     if (this.bossState === 'hurt') {
@@ -476,12 +499,15 @@ export class Level3 {
       b.pos.y += b.vy * dt;
       b.bomb.position.copy(b.pos);
       b.bomb.rotation.x += dt * 4;
+      b.marker.scale.setScalar(1 + Math.sin(this.time * 14) * 0.14);
 
       if (b.pos.y <= b.target.y + 0.35) {
         audio.playExplosion();
+        this.camera?.addTrauma(0.32);
         if (this.particles) {
           this.particles.spawnShockwave(b.target, 0xef4444);
-          this.particles.spawnSparks(b.target, 12);
+          this.particles.spawnSparks(b.target, 16);
+          this.particles.spawnDustPuff(b.target, 10, 0x475569);
         }
         if (frog && frog.position.distanceTo(b.target) < 2.4 && frog.invulnerableTimer <= 0) {
           frog.takeHit(b.target, 1);

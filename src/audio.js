@@ -418,7 +418,16 @@ class AudioManager {
   }
 
   // Música dinámica sintetizada estilo N64
+  pauseMusic() {
+    if (this.musicElement && !this.musicElement.paused) {
+      this.musicElement.pause();
+    }
+  }
+
   setTrack(track) {
+    if (this.musicElement && this.musicElement.paused && !this.isMuted) {
+      this.musicElement.play().catch(() => { /* El siguiente gesto reintenta. */ });
+    }
     if (this.currentTrack === track) return;
     const wasEnding = this.currentTrack === 'victory' || this.currentTrack === 'gameover';
     const isEnding = track === 'victory' || track === 'gameover';

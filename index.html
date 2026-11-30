@@ -148,6 +148,7 @@
       <button class="btn-n64" id="btn-pause-level3" style="background: #b45309; border-color: #f59e0b; font-size: 13px;">🚁 IR AL NIVEL 3 (PATO LEMUS)</button>
       <button class="btn-n64 btn-restart" id="btn-pause-restart" style="font-size: 13px;">🔄 REINICIAR NIVEL</button>
       <button class="btn-n64" id="btn-pause-audio" style="background: #2980b9; border-color: #3498db; font-size: 13px;">🔊 AUDIO: ON</button>
+      <button class="btn-n64" id="btn-pause-menu" style="background: #475569; border-color: #94a3b8; font-size: 13px;">🏠 MENÚ PRINCIPAL</button>
     </div>
   </div>
 
@@ -171,9 +172,12 @@
         <button id="btn-controls" class="title-menu-btn btn-controles" role="menuitem" aria-label="Controles e instrucciones">
           <span class="btn-cursor-pointer">▶</span>
         <span class="menu-label">CONTROLES</span></button>
-        <button id="btn-credits" class="title-menu-btn btn-salir" role="menuitem" aria-label="Salir / Créditos">
+        <button id="btn-credits" class="title-menu-btn btn-creditos" role="menuitem" aria-label="Créditos del juego">
           <span class="btn-cursor-pointer">▶</span>
         <span class="menu-label">CRÉDITOS</span></button>
+        <button id="btn-exit" class="title-menu-btn btn-salir" role="menuitem" aria-label="Salir del juego">
+          <span class="btn-cursor-pointer">▶</span>
+        <span class="menu-label">SALIR</span></button>
       </div>
     </div>
 
@@ -297,8 +301,22 @@
       </div>
     </div>
 
-    <!-- Sub-modal de Salir / Créditos -->
+    <!-- Sub-modal de Créditos -->
     <div class="title-submodal" id="modal-credits" style="display: none;">
+      <div class="submodal-box" style="max-width: 520px;">
+        <h2 class="submodal-title">🏆 CRÉDITOS</h2>
+        <div style="background: rgba(6, 20, 18, 0.55); border: 1px solid #486b57; border-radius: 6px; padding: 16px; margin-bottom: 16px; line-height: 1.8;">
+          <div style="color: #facc15; font-size: 13px; font-weight: bold; margin-bottom: 6px;">DJX Games</div>
+          <div style="color: #94a3b8; font-size: 10px; letter-spacing: 0.06em; margin-bottom: 14px;">powered by <span style="color: #2ecc71; font-weight: bold;">Bonilla Corps</span></div>
+          <div style="color: #bcd6be; font-size: 10px; margin-bottom: 6px;">DESARROLLADORES</div>
+          <div style="color: #f8fafc; font-size: 12px; font-weight: bold;">Dany &nbsp;•&nbsp; Jules &nbsp;•&nbsp; Xander</div>
+        </div>
+        <button class="btn-n64 btn-close-submodal" id="btn-close-credits" style="font-size: 12px;">🔙 VOLVER</button>
+      </div>
+    </div>
+
+    <!-- Sub-modal de Salir -->
+    <div class="title-submodal" id="modal-exit" style="display: none;">
       <div class="submodal-box">
         <h2 class="submodal-title">🚪 SALIR DEL PANTANO</h2>
         <p style="color: #cbd5e1; font-size: 13px; line-height: 1.6; margin-bottom: 16px;">
@@ -306,7 +324,7 @@
         </p>
         <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
           <button class="btn-n64" id="btn-action-reload" style="background: #e74c3c; border-color: #c0392b; font-size: 12px;">🔄 REINICIAR PÁGINA</button>
-          <button class="btn-n64 btn-close-submodal" id="btn-close-credits" style="font-size: 12px;">🔙 SEGUIR JUGANDO</button>
+          <button class="btn-n64 btn-close-submodal" id="btn-close-exit" style="font-size: 12px;">🔙 VOLVER</button>
         </div>
       </div>
     </div>

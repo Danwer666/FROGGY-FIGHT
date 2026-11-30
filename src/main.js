@@ -147,10 +147,12 @@ class Game {
     const optionsBtn = document.getElementById('btn-options');
     const controlsBtn = document.getElementById('btn-controls');
     const creditsBtn = document.getElementById('btn-credits');
+    const exitBtn = document.getElementById('btn-exit');
 
     const modalOptions = document.getElementById('modal-options');
     const modalControls = document.getElementById('modal-controls');
     const modalCredits = document.getElementById('modal-credits');
+    const modalExit = document.getElementById('modal-exit');
 
     const audioBtn = document.getElementById('btn-audio');
     const pauseAudioBtn = document.getElementById('btn-pause-audio');
@@ -264,12 +266,23 @@ class Game {
       };
     }
 
-    // 4. Botón SALIR
+    // 4. Botón CRÉDITOS
     if (creditsBtn) {
       creditsBtn.onclick = () => {
         audio.init();
         audio.playMenuSelect();
         if (modalCredits) modalCredits.style.display = 'flex';
+      };
+    }
+
+    // 5. Botón SALIR
+    if (exitBtn) {
+      exitBtn.addEventListener('mouseenter', () => audio.playMenuHover());
+      exitBtn.addEventListener('focus', () => audio.playMenuHover());
+      exitBtn.onclick = () => {
+        audio.init();
+        audio.playMenuSelect();
+        if (modalExit) modalExit.style.display = 'flex';
       };
     }
 
@@ -279,6 +292,7 @@ class Game {
       if (modalOptions) modalOptions.style.display = 'none';
       if (modalControls) modalControls.style.display = 'none';
       if (modalCredits) modalCredits.style.display = 'none';
+      if (modalExit) modalExit.style.display = 'none';
     };
 
     const closeOptBtn = document.getElementById('btn-close-options');
@@ -288,6 +302,10 @@ class Game {
     if (closeCtrlBtn) closeCtrlBtn.onclick = closeSubmodals;
 
     const closeCredBtn = document.getElementById('btn-close-credits');
+    if (closeCredBtn) closeCredBtn.onclick = closeSubmodals;
+
+    const closeExitBtn = document.getElementById('btn-close-exit');
+    if (closeExitBtn) closeExitBtn.onclick = closeSubmodals;
     if (closeCredBtn) closeCredBtn.onclick = closeSubmodals;
 
     const reloadBtn = document.getElementById('btn-action-reload');
@@ -396,6 +414,14 @@ class Game {
       };
     }
 
+    const pauseMenuBtn = document.getElementById('btn-pause-menu');
+    if (pauseMenuBtn) {
+      pauseMenuBtn.onclick = () => {
+        audio.playMenuSelect();
+        this.returnToMainMenu();
+      };
+    }
+
     const warpBtn = document.getElementById('btn-warp');
     if (warpBtn) {
       warpBtn.onclick = (e) => {
@@ -433,6 +459,39 @@ class Game {
       this.clock.getDelta(); // Limpiar acumulador para evitar saltos temporales
       audio.playPause(false);
     }
+  }
+
+  returnToMainMenu() {
+    document.exitPointerLock?.();
+    this.input?.releaseInputs();
+
+    const pauseModal = document.getElementById('pause-screen');
+    if (pauseModal) pauseModal.style.display = 'none';
+    const pauseBtn = document.getElementById('btn-pause');
+    if (pauseBtn) pauseBtn.textContent = '⏸️ PAUSA [ESC]';
+    const utilBtns = document.getElementById('utility-buttons');
+    if (utilBtns) utilBtns.style.display = 'none';
+
+    this.hud.dialogueBox.style.display = 'none';
+    if (this.hud.interactBtn) this.hud.interactBtn.style.display = 'none';
+    if (this.hud.bossBarContainer) this.hud.bossBarContainer.style.display = 'none';
+
+    this.level1Group.visible = true;
+    this.level2Group.visible = false;
+    this.level3Group.visible = false;
+    this.level = this.level1;
+    this.currentLevel = 1;
+    this.tpCamera.mode = 'orbit';
+
+    this.titleRoutine?.dispose();
+    this.titleRoutine = new TitleRoutine(this.player, this.camera);
+    this.state = 'start';
+    document.body.classList.remove('is-playing', 'is-victory', 'is-dying', 'in-dialogue');
+    document.body.classList.add('is-start');
+
+    const startScreen = document.getElementById('start-screen');
+    if (startScreen) startScreen.style.display = 'flex';
+    audio.pauseMusic();
   }
 
   warpPlayer() {
@@ -850,7 +909,7 @@ class Game {
       // Actualizar entidades con cámara y partículas
       this.particles.update(dt);
       this.player.update(dt, this.input, this.level.platforms, this.level.anchors, this.level.bugs, this.boss, this.tpCamera);
-      this.level.update(dt, this.player, this.hud, this.input);
+      this.level.update(dt, this.player, this.hud, this.input, this.tpCamera);
       this.tpCamera.update(dt);
 
       if (this.currentLevel === 3) {
