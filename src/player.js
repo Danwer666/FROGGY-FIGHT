@@ -66,6 +66,9 @@ export class Player {
     this.shadowRing = null;
     this.oneUpSprite = null;
     this.oneUpTimer = 0;
+    this.heartBreakLeft = null;
+    this.heartBreakRight = null;
+    this.heartBreakTimer = 0;
     this.tongueMesh = null;
     
     // Animación
@@ -76,6 +79,7 @@ export class Player {
     this.createModel();
     this.createShadow();
     this.createOneUpBadge();
+    this.createHeartBreakBadge();
     this.createTongueVisual();
     this.scene.add(this.mesh);
   }
@@ -249,27 +253,142 @@ export class Player {
   }
 
   createOneUpBadge() {
+    // Canvas pixel-art 8-bit (64x20) con NearestFilter para bordes nítidos
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 96;
+    canvas.width = 64;
+    canvas.height = 20;
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      ctx.font = 'bold 44px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineWidth = 8;
-      ctx.strokeStyle = '#062c1c';
-      ctx.strokeText('+1 VIDA ♥', 128, 48);
-      ctx.fillStyle = '#4ade80';
-      ctx.fillText('+1 VIDA ♥', 128, 48);
+      const glyphs = {
+        '+': ['00000', '00100', '01110', '00100', '00000'],
+        '1': ['01100', '00100', '00100', '00100', '01110'],
+        'V': ['10001', '10001', '10001', '01010', '00100'],
+        'I': ['01110', '00100', '00100', '00100', '01110'],
+        'D': ['11100', '10010', '10010', '10010', '11100'],
+        'A': ['01110', '10001', '11111', '10001', '10001']
+      };
+      const drawWord = (text, startX, startY) => {
+        let cx = startX;
+        for (const ch of text) {
+          const g = glyphs[ch];
+          if (g) {
+            for (let r = 0; r < g.length; r++) {
+              for (let c = 0; c < g[r].length; c++) {
+                if (g[r][c] === '1') {
+                  ctx.fillStyle = '#052e16';
+                  ctx.fillRect(cx + c + 1, startY + r + 1, 1, 1);
+                  ctx.fillStyle = '#4ade80';
+                  ctx.fillRect(cx + c, startY + r, 1, 1);
+                }
+              }
+            }
+            cx += 6;
+          } else {
+            cx += 3;
+          }
+        }
+      };
+      drawWord('+1 VIDA', 4, 7);
+
+      // Corazón pixel-art rojo (9x8)
+      const heart = [
+        '.OO...OO.',
+        'ORRO.ORRO',
+        'ORWROORRO',
+        'ORRRRRRRO',
+        '.ORRRRRO.',
+        '..ORRRO..',
+        '...ORO...',
+        '....O....'
+      ];
+      const hx = 50;
+      const hy = 6;
+      for (let r = 0; r < heart.length; r++) {
+        for (let c = 0; c < heart[r].length; c++) {
+          const px = heart[r][c];
+          if (px === 'O') {
+            ctx.fillStyle = '#450a0a';
+            ctx.fillRect(hx + c, hy + r, 1, 1);
+          } else if (px === 'R') {
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(hx + c, hy + r, 1, 1);
+          } else if (px === 'W') {
+            ctx.fillStyle = '#fecaca';
+            ctx.fillRect(hx + c, hy + r, 1, 1);
+          }
+        }
+      }
     }
     const tex = new THREE.CanvasTexture(canvas);
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
     this.oneUpSprite = new THREE.Sprite(mat);
-    this.oneUpSprite.scale.set(2.4, 0.9, 1);
+    this.oneUpSprite.scale.set(2.5, 0.78, 1);
     this.oneUpSprite.renderOrder = 10;
     this.oneUpSprite.visible = false;
     this.scene.add(this.oneUpSprite);
+  }
+
+  createHeartBreakBadge() {
+    const makeHalf = (rows) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 10;
+      canvas.height = 12;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        for (let r = 0; r < rows.length; r++) {
+          for (let c = 0; c < rows[r].length; c++) {
+            const px = rows[r][c];
+            if (px === 'O') {
+              ctx.fillStyle = '#450a0a';
+              ctx.fillRect(c + 1, r + 2, 1, 1);
+            } else if (px === 'R') {
+              ctx.fillStyle = '#ef4444';
+              ctx.fillRect(c + 1, r + 2, 1, 1);
+            } else if (px === 'W') {
+              ctx.fillStyle = '#fecaca';
+              ctx.fillRect(c + 1, r + 2, 1, 1);
+            }
+          }
+        }
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(0.65, 0.78, 1);
+      sprite.renderOrder = 10;
+      sprite.visible = false;
+      this.scene.add(sprite);
+      return sprite;
+    };
+
+    this.heartBreakLeft = makeHalf([
+      '.OO..',
+      'ORRO.',
+      'ORWRO',
+      'ORRR.',
+      '.ORRO',
+      '..ORR',
+      '...OR',
+      '....O'
+    ]);
+    this.heartBreakRight = makeHalf([
+      '..OO.',
+      '.ORRO',
+      'ORRR.',
+      '.ORRO',
+      '.ORRO',
+      'ORRO.',
+      'ORO..',
+      'O....'
+    ]);
+  }
+
+  triggerHeartBreakAnimation() {
+    this.heartBreakTimer = 1.15;
   }
 
   triggerOneUpAnimation() {
@@ -337,6 +456,28 @@ export class Player {
         this.oneUpSprite.material.opacity = this.oneUpTimer < 0.4 ? this.oneUpTimer / 0.4 : 1;
       } else {
         this.oneUpSprite.visible = false;
+      }
+    }
+
+    if (this.heartBreakLeft && this.heartBreakRight) {
+      if (this.heartBreakTimer > 0) {
+        this.heartBreakTimer = Math.max(0, this.heartBreakTimer - dt);
+        const progress = 1 - this.heartBreakTimer / 1.15;
+        const spread = 0.2 + progress * 0.75;
+        const arcY = this.position.y + 1.9 + progress * 0.45 - progress * progress * 1.05;
+        const opacity = this.heartBreakTimer < 0.35 ? this.heartBreakTimer / 0.35 : 1;
+
+        this.heartBreakLeft.visible = true;
+        this.heartBreakRight.visible = true;
+        this.heartBreakLeft.position.set(this.position.x - spread, arcY, this.position.z);
+        this.heartBreakRight.position.set(this.position.x + spread, arcY, this.position.z);
+        this.heartBreakLeft.material.rotation = progress * 0.55;
+        this.heartBreakRight.material.rotation = -progress * 0.55;
+        this.heartBreakLeft.material.opacity = opacity;
+        this.heartBreakRight.material.opacity = opacity;
+      } else {
+        this.heartBreakLeft.visible = false;
+        this.heartBreakRight.visible = false;
       }
     }
   }
@@ -820,6 +961,7 @@ export class Player {
     if (this.coins % 10 === 0) {
       this.lives++;
       audio.play1Up();
+      this.triggerOneUpAnimation();
     }
   }
 
@@ -827,6 +969,7 @@ export class Player {
     if (this.invulnerableTimer > 0) return false;
     this.lives = Math.max(0, this.lives - damage);
     audio.playHurt();
+    this.triggerHeartBreakAnimation();
     this.invulnerableTimer = 1.6;
     this.tongueState = 'idle';
     if (this.tongueMesh) this.tongueMesh.visible = false;
@@ -848,6 +991,7 @@ export class Player {
   respawnAtCheckpoint() {
     this.lives = Math.max(0, this.lives - 1);
     audio.playHurt();
+    this.triggerHeartBreakAnimation();
     this.position.copy(this.lastCheckpoint);
     this.prevPosition.copy(this.lastCheckpoint);
     this.fallPeakY = this.position.y;
