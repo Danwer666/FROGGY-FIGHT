@@ -1,12 +1,15 @@
 import * as THREE from 'three';
+import { TalacorpHelicopter } from './helicopter.js';
+import { createPatoLemusModel } from './pato-lemus-model.js';
 
 const BEAT = 0.5;
 const INTRO = 8;
 
-// Escenario independiente: la celebración no depende de dónde cayó el jefe.
+// Escenario independiente: la celebración evoluciona del pantano muy sucio (N1) al más limpio con Pato Lemus derrotado atrás (N3).
 export class VictoryCelebration {
-  constructor(player, aspect) {
+  constructor(player, aspect, level = 1) {
     this.player = player;
+    this.level = level;
     this.time = 0;
     this.parent = player.mesh.parent;
     this.pose = [];
@@ -14,10 +17,12 @@ export class VictoryCelebration {
       position: object.position.clone(), rotation: object.rotation.clone(),
       scale: object.scale.clone(), visible: object.visible }));
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x173f42);
-    this.scene.fog = new THREE.Fog(0x173f42, 20, 60);
+
+    const bgHex = level === 1 ? 0x2a2114 : level === 2 ? 0x173f42 : 0x1e565c;
+    this.scene.background = new THREE.Color(bgHex);
+    this.scene.fog = new THREE.Fog(bgHex, level === 1 ? 14 : 20, level === 1 ? 46 : 60);
     this.camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 100);
-    this.scene.add(new THREE.HemisphereLight(0xfff2ca, 0x326560, 2.5));
+    this.scene.add(new THREE.HemisphereLight(level === 1 ? 0xd6c79c : 0xfff2ca, level === 1 ? 0x3b2f1e : 0x326560, 2.5));
     const key = new THREE.DirectionalLight(0xffd390, 3);
     key.position.set(-3, 6, 5);
     this.scene.add(key);
@@ -46,8 +51,8 @@ export class VictoryCelebration {
     this.stage.add(ring);
     const trunkGeo = new THREE.CylinderGeometry(.2, .4, 5, 5);
     const crownGeo = new THREE.ConeGeometry(2.2, 7, 6);
-    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x284337 });
-    const leafMat = new THREE.MeshLambertMaterial({ color: 0x287567, flatShading: true });
+    const trunkMat = new THREE.MeshLambertMaterial({ color: level === 1 ? 0x33291f : 0x284337 });
+    const leafMat = new THREE.MeshLambertMaterial({ color: level === 1 ? 0x4b5320 : level === 2 ? 0x287567 : 0x2e8b57, flatShading: true });
     for (let i = 0; i < 16; i++) {
       const angle = i / 16 * Math.PI * 2;
       const x = Math.cos(angle) * 15;
@@ -58,8 +63,40 @@ export class VictoryCelebration {
       crown.position.set(x, 1 + Math.sin(i * 3) * 2, z);
       this.stage.add(trunk, crown);
     }
+
+    // Nivel 1: ambiente muy sucio con barriles tóxicos y lodo; Nivel 3: helicóptero estrellado y Pato Lemus tirado atrás
+    if (level === 1) {
+      const sludgeMat = new THREE.MeshLambertMaterial({ color: 0x3b2a14, flatShading: true });
+      const barrelMat = new THREE.MeshLambertMaterial({ color: 0x4d7c0f, flatShading: true });
+      const sludgeFloor = new THREE.Mesh(new THREE.CircleGeometry(14, 20), sludgeMat);
+      sludgeFloor.rotation.x = -Math.PI / 2;
+      sludgeFloor.position.y = -0.52;
+      this.stage.add(sludgeFloor);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.4;
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 1.1, 8), barrelMat);
+        barrel.position.set(Math.cos(a) * 6.2, -0.2, Math.sin(a) * 6.2 - 1.5);
+        barrel.rotation.set(0.6, a, 0.4);
+        this.stage.add(barrel);
+      }
+    } else if (level === 3) {
+      const crashedHeli = new TalacorpHelicopter(this.stage);
+      crashedHeli.mesh.visible = true;
+      crashedHeli.mesh.scale.setScalar(0.85);
+      crashedHeli.mesh.position.set(-2.6, -0.1, -6.5);
+      crashedHeli.mesh.rotation.set(0.25, 0.7, -0.65);
+
+      const pato = createPatoLemusModel();
+      pato.mesh.scale.setScalar(0.75);
+      pato.mesh.position.set(2.2, 0.15, -5.8);
+      pato.mesh.rotation.set(-Math.PI * 0.48, 0.4, 0.35); // Tirado panza arriba / de lado
+      this.stage.add(pato.mesh);
+    }
+
     const paper = new THREE.PlaneGeometry(.10, .19);
-    const colors = [0xffd66b, 0xff7c8e, 0x7effb2, 0x86c7ff];
+    const colors = level === 1
+      ? [0x57534e, 0x84cc16, 0x78350f, 0xa8a29e]
+      : [0xffd66b, 0xff7c8e, 0x7effb2, 0x86c7ff];
     const materials = colors.map(color => new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
     this.confetti = [];
     for (let i = 0; i < 88; i++) {

@@ -780,7 +780,7 @@ class Game {
     document.exitPointerLock?.();
     this.hud.dialogueBox.style.display = 'none';
     document.body.classList.add('is-victory');
-    this.celebration = new VictoryCelebration(this.player, this.camera.aspect);
+    this.celebration = new VictoryCelebration(this.player, this.camera.aspect, this.victoryLevel);
     audio.init();
     audio.setTrack('victory');
   }

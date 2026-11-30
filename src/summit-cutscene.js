@@ -15,8 +15,9 @@ export class SummitCutscene {
 
     this.isActive = true;
     this.time = 0;
-    this.phase = 'dialogue'; // 'dialogue' | 'heli_arrive' | 'boarding' | 'escape' | 'finished'
+    this.phase = 'dialogue'; // 'dialogue' | 'heli_arrive' | 'boarding' | 'escape' | 'boss_awake' | 'finished'
     this.isBoarded = false;
+    this.bossAwakened = false;
 
     this.group = new THREE.Group();
     this.scene.add(this.group);
@@ -200,19 +201,13 @@ export class SummitCutscene {
       this.camera.position.lerp(new THREE.Vector3(0.5, WORLD.TRUNK_HEIGHT + 4.2, 7.8), 0.08);
       this.camera.lookAt(2.85, WORLD.TRUNK_HEIGHT + 4.2, 2.0);
 
-    } else if (this.time < 14.5) {
+    } else if (this.time < 15.2) {
       // ==========================================
-      // FASE 4: Despegue a toda potencia y despertar de Talabot (10.8s - 14.5s)
+      // FASE 4: Despegue de Pato Lemus y despertar dramático de Talabot (10.8s - 15.2s)
       // ==========================================
       if (this.phase !== 'escape') {
         this.phase = 'escape';
         this.helicopter.startDeparture(new THREE.Vector3(-55, WORLD.TRUNK_HEIGHT + 48, 50));
-
-        // Despertar del Jefe Talabot
-        if (this.boss) {
-          audio.playBossAlarm();
-          this.boss.state = 'idle';
-        }
       }
 
       // Pato Lemus se mantiene visible en el patín ondeando en la corriente de aire
@@ -229,15 +224,38 @@ export class SummitCutscene {
         }
       }
 
-      if (this.time < 12.5) {
-        // Seguir al helicóptero que se aleja hacia la tormenta
+      const camSmooth = 1 - Math.exp(-dt * 4.5);
+      if (this.time < 12.4) {
+        // Seguir al helicóptero que se aleja
         const hPos = this.helicopter.mesh.position;
-        this.camera.position.lerp(new THREE.Vector3(hPos.x + 8, hPos.y - 1.0, hPos.z + 14), 0.06);
+        this.camera.position.lerp(new THREE.Vector3(hPos.x + 8, hPos.y - 1.0, hPos.z + 14), camSmooth);
         this.camera.lookAt(hPos.x, hPos.y, hPos.z);
+      } else if (this.time < 14.0) {
+        // Enfoque dramático al despertar de Talabot Titán con golpe sísmico
+        if (!this.bossAwakened && this.boss) {
+          this.bossAwakened = true;
+          audio.playBossAlarm();
+          audio.playHeavyStomp();
+          this.boss.particles?.spawnShockwave(this.boss.mesh.position, 0xef4444);
+          this.boss.particles?.spawnSparks(this.boss.mesh.position, 22);
+        }
+        if (this.boss) {
+          const bPos = this.boss.mesh.position;
+          const jumpY = Math.abs(Math.sin((this.time - 12.4) * Math.PI * 1.4)) * 1.1;
+          bPos.y = WORLD.TRUNK_HEIGHT + 0.8 + jumpY;
+          this.boss.mesh.scale.setScalar(1 + Math.sin((this.time - 12.4) * 12) * 0.06);
+          this.camera.position.lerp(new THREE.Vector3(bPos.x - 4.5, WORLD.TRUNK_HEIGHT + 3.4, bPos.z + 7.5), camSmooth);
+          this.camera.lookAt(bPos.x, WORLD.TRUNK_HEIGHT + 2.2, bPos.z);
+        }
       } else {
-        // Retorno hacia la arena de batalla detrás de Frogbert
+        // Retorno suave detrás de Frogbert listo para pelear
+        if (this.boss) {
+          this.boss.mesh.position.y = WORLD.TRUNK_HEIGHT + 0.8;
+          this.boss.mesh.scale.setScalar(1);
+          this.boss.state = 'idle';
+        }
         const p = this.player.position;
-        this.camera.position.lerp(new THREE.Vector3(p.x, p.y + 3.8, p.z + 8.5), 0.08);
+        this.camera.position.lerp(new THREE.Vector3(p.x, p.y + 3.8, p.z + 8.5), camSmooth);
         this.camera.lookAt(0, WORLD.TRUNK_HEIGHT + 1.5, 0);
       }
 

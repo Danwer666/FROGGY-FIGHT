@@ -30,8 +30,8 @@ export class Level3 {
     this.onVictoryCallback = null;
 
     // Estado del jefe aéreo (Pato Lemus en Helicóptero)
-    this.bossHp = 5;
-    this.bossMaxHp = 5;
+    this.bossHp = 8;
+    this.bossMaxHp = 8;
     this.bossState = 'intro'; // 'intro' | 'flying' | 'hurt' | 'crashing' | 'defeated'
     this.introTimer = 2.4;
     this.bossAngle = 0;
@@ -137,6 +137,7 @@ export class Level3 {
   buildBossHelicopter() {
     this.helicopter = new TalacorpHelicopter(this.group);
     this.helicopter.mesh.visible = true;
+    this.helicopter.mesh.scale.setScalar(1.45);
     this.helicopter.isFlying = true;
     this.helicopter.rotorSpeed = 28;
     this.helicopter.mesh.position.copy(this.bossPos);
@@ -566,16 +567,43 @@ export class Level3 {
     }
 
     if (this.bossState === 'crashing') {
+      const prevTimer = this.crashTimer;
       this.crashTimer += dt;
-      this.bossPos.y -= dt * 5.5;
-      this.helicopter.mesh.position.copy(this.bossPos);
-      this.helicopter.mesh.rotation.z += dt * 4.5;
-      this.helicopter.mesh.rotation.y += dt * 6.0;
-      if (this.particles && Math.random() < 0.65) {
-        this.particles.spawnSparks(this.bossPos, 14);
-        this.particles.spawnDustPuff(this.bossPos, 4, 0x334155);
+      // Caída en espiral cómica con rebote en el centro y múltiples explosiones
+      if (this.crashTimer < 1.35) {
+        this.bossPos.y = Math.max(2.1, this.bossPos.y - dt * 5.2);
+        this.bossPos.x += Math.sin(this.crashTimer * 10) * dt * 4.5;
+      } else if (this.crashTimer < 2.2) {
+        if (prevTimer < 1.35) {
+          audio.playCrashLanding();
+          audio.playExplosion();
+          this.camera?.addTrauma(0.65);
+          this.particles?.spawnShockwave(this.bossPos, 0xfacc15);
+          this.particles?.spawnSparks(this.bossPos, 28);
+        }
+        const bounceT = (this.crashTimer - 1.35) / 0.85;
+        this.bossPos.y = 2.1 + Math.sin(bounceT * Math.PI) * 3.2;
+      } else {
+        this.bossPos.y = Math.max(1.3, this.bossPos.y - dt * 4.0);
+        if (prevTimer < 2.2) {
+          audio.playExplosion();
+          this.camera?.addTrauma(0.5);
+          this.particles?.spawnShockwave(this.bossPos, 0xef4444);
+        }
       }
-      if (this.crashTimer >= 1.8 && !this.isVictory) {
+
+      this.helicopter.mesh.position.copy(this.bossPos);
+      this.helicopter.mesh.rotation.z += dt * 7.5;
+      this.helicopter.mesh.rotation.y += dt * 9.0;
+      this.helicopter.mesh.rotation.x = Math.sin(this.crashTimer * 14) * 0.45;
+      if (this.patoPilot) {
+        this.patoPilot.rotation.y += dt * 14;
+      }
+      if (this.particles && Math.random() < 0.75) {
+        this.particles.spawnSparks(this.bossPos, 14);
+        this.particles.spawnDustPuff(this.bossPos, 5, 0x334155);
+      }
+      if (this.crashTimer >= 3.2 && !this.isVictory) {
         this.isVictory = true;
         this.bossState = 'defeated';
         if (this.onVictoryCallback) this.onVictoryCallback();
@@ -633,16 +661,23 @@ export class Level3 {
       THREE.MathUtils.clamp(targetPos.z, -12, 12)
     );
 
-    const bomb = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.45, 0.95, 8),
-      new THREE.MeshLambertMaterial({ color: 0xef4444, flatShading: true })
+    // Mega-bomba pesada TALACORP con franja de peligro
+    const bomb = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.75, 0.78, 1.45, 10),
+      new THREE.MeshLambertMaterial({ color: 0xdc2626, flatShading: true })
     );
+    const band = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.78, 0.78, 0.28, 10),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    bomb.add(body, band);
     bomb.position.copy(this.bossPos);
     this.group.add(bomb);
 
     const marker = new THREE.Mesh(
-      new THREE.RingGeometry(1.4, 1.85, 20),
-      new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+      new THREE.RingGeometry(2.0, 2.65, 24),
+      new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
     );
     marker.rotation.x = -Math.PI / 2;
     marker.position.copy(landingPos);
@@ -653,30 +688,32 @@ export class Level3 {
       marker,
       pos: this.bossPos.clone(),
       target: landingPos,
-      vy: -2
+      vy: -3.5
     });
   }
 
   updateBossBombs(dt, frog) {
     for (let i = this.bossBombs.length - 1; i >= 0; i--) {
       const b = this.bossBombs[i];
-      b.vy -= 14 * dt;
-      b.pos.x = THREE.MathUtils.lerp(b.pos.x, b.target.x, dt * 2.2);
-      b.pos.z = THREE.MathUtils.lerp(b.pos.z, b.target.z, dt * 2.2);
+      b.vy -= 22 * dt;
+      b.pos.x = THREE.MathUtils.lerp(b.pos.x, b.target.x, dt * 2.5);
+      b.pos.z = THREE.MathUtils.lerp(b.pos.z, b.target.z, dt * 2.5);
       b.pos.y += b.vy * dt;
       b.bomb.position.copy(b.pos);
-      b.bomb.rotation.x += dt * 4;
+      b.bomb.rotation.x += dt * 3.2;
+      b.bomb.rotation.z += dt * 1.8;
       b.marker.scale.setScalar(1 + Math.sin(this.time * 14) * 0.14);
 
-      if (b.pos.y <= b.target.y + 0.35) {
+      if (b.pos.y <= b.target.y + 0.45) {
+        audio.playHeavyStomp();
         audio.playExplosion();
-        this.camera?.addTrauma(0.32);
+        this.camera?.addTrauma(0.45);
         if (this.particles) {
           this.particles.spawnShockwave(b.target, 0xef4444);
-          this.particles.spawnSparks(b.target, 16);
-          this.particles.spawnDustPuff(b.target, 10, 0x475569);
+          this.particles.spawnSparks(b.target, 22);
+          this.particles.spawnDustPuff(b.target, 14, 0x475569);
         }
-        if (frog && frog.position.distanceTo(b.target) < 2.4 && frog.invulnerableTimer <= 0) {
+        if (frog && frog.position.distanceTo(b.target) < 3.0 && frog.invulnerableTimer <= 0) {
           frog.takeHit(b.target, 1);
         }
         this.group.remove(b.bomb, b.marker);
