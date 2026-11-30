@@ -67,23 +67,41 @@ export class HUD {
     this.activeNearNpc = null;
     if (this.interactBtn) this.interactBtn.style.display = 'none';
 
-    // 2. Altitud y sector del ascenso
+    // 2. Altitud y sector del ascenso / progreso del río
     if (this.altitudeElem) {
-      const height = Math.max(0, Math.round(player.position.y));
-      let zoneName = "Base del Tronco";
-      if (height >= WORLD.SUMMIT_Y) zoneName = "¡CIMA - ZONA DEL EXTERMINADOR!";
-      else if (height >= 82) zoneName = "La carrera de la copa";
-      else if (height >= 62) zoneName = "Las balsas de lianas";
-      else if (height >= 40) zoneName = "El puente de las tres hojas";
-      else if (height > 32) zoneName = "Camino al Segundo Descanso";
-      else if (height > 22) zoneName = "Sector Tuberías TALACORP";
-      else if (height > 10) zoneName = "Hojas y Lianas de la Selva";
+      if (window.__game && window.__game.currentLevel === 2) {
+        const startZ = 8.0;
+        const totalDist = 232.0;
+        const distTraveled = Math.max(0, Math.min(totalDist, Math.round(startZ - player.position.z)));
+        const pct = Math.min(100, Math.max(0, Math.round((distTraveled / totalDist) * 100)));
+        let zone = "Orilla de Partida";
+        if (player.position.z <= -218) zone = "¡META - SANTUARIO SAGRADO!";
+        else if (player.position.z <= -158) zone = "El Gran Desfiladero y Rápidos Finales";
+        else if (player.position.z <= -140) zone = "Islote Cascada (Checkpoint 2)";
+        else if (player.position.z <= -78) zone = "Cañón de Troncos Inestables";
+        else if (player.position.z <= -60) zone = "Islote Tortuga (Checkpoint 1)";
+        else if (player.position.z <= 0) zone = "Rápidos de los Tres Troncos";
 
-      this.altitudeElem.textContent = `ALT: ${Math.min(height, WORLD.TRUNK_HEIGHT)}/${WORLD.TRUNK_HEIGHT}m - ${zoneName}${player.fallDamageFlash > 0 ? ` · ¡CAÍDA! −${player.lastFallDamage}` : player.fallDamageUnlocked ? " · Caídas >8m: daño" : ""}`;
+        this.altitudeElem.textContent = `🌊 RÍO: ${pct}% (${distTraveled}m/${Math.round(totalDist)}m) - ${zone}`;
+      } else {
+        const height = Math.max(0, Math.round(player.position.y));
+        let zoneName = "Base del Tronco";
+        if (height >= WORLD.SUMMIT_Y) zoneName = "¡CIMA - ZONA DEL EXTERMINADOR!";
+        else if (height >= 82) zoneName = "La carrera de la copa";
+        else if (height >= 62) zoneName = "Las balsas de lianas";
+        else if (height >= 40) zoneName = "El puente de las tres hojas";
+        else if (height > 32) zoneName = "Camino al Segundo Descanso";
+        else if (height > 22) zoneName = "Sector Tuberías TALACORP";
+        else if (height > 10) zoneName = "Hojas y Lianas de la Selva";
+
+        this.altitudeElem.textContent = `ALT: ${Math.min(height, WORLD.TRUNK_HEIGHT)}/${WORLD.TRUNK_HEIGHT}m - ${zoneName}${player.fallDamageFlash > 0 ? ` · ¡CAÍDA! −${player.lastFallDamage}` : player.fallDamageUnlocked ? " · Caídas >8m: daño" : ""}`;
+      }
     }
 
     // 3. Barra del Jefe si está activo (transform scaleX para 60fps sin reflows)
-    if (boss && boss.state !== 'dormant' && boss.state !== 'defeated' && (player.position.y >= WORLD.TRUNK_HEIGHT || (boss.hp < boss.maxHp && player.position.y >= WORLD.TRUNK_HEIGHT - 5))) {
+    if (window.__game && window.__game.currentLevel === 2) {
+      this.bossBarContainer.style.display = 'none';
+    } else if (boss && boss.state !== 'dormant' && boss.state !== 'defeated' && (player.position.y >= WORLD.TRUNK_HEIGHT || (boss.hp < boss.maxHp && player.position.y >= WORLD.TRUNK_HEIGHT - 5))) {
       this.bossBarContainer.style.display = 'block';
       const ratio = Math.max(0, boss.hp / boss.maxHp);
       this.bossBarFill.style.transform = `scaleX(${ratio})`;
@@ -222,12 +240,58 @@ export class HUD {
     };
   }
 
-  showVictory(onRestart) {
+  showVictory(options = {}) {
     this.victoryScreen.style.display = 'flex';
-    const nextBtn = document.getElementById('btn-victory-restart');
-    nextBtn.onclick = () => {
-      this.victoryScreen.style.display = 'none';
-      if (onRestart) onRestart();
-    };
+    const isLevel2 = (typeof options === 'object' && options.level === 2);
+    const title = this.victoryScreen.querySelector('h1');
+    const story = this.victoryScreen.querySelector('.story-card');
+    const restartBtn = document.getElementById('btn-victory-restart');
+    let nextBtn = document.getElementById('btn-victory-next-level');
+
+    if (!nextBtn) {
+      nextBtn = document.createElement('button');
+      nextBtn.id = 'btn-victory-next-level';
+      nextBtn.className = 'btn-n64';
+      nextBtn.style.background = '#27ae60';
+      nextBtn.style.borderColor = '#2ecc71';
+      nextBtn.style.marginBottom = '12px';
+      if (restartBtn && restartBtn.parentNode) {
+        restartBtn.parentNode.insertBefore(nextBtn, restartBtn);
+      }
+    }
+
+    if (isLevel2) {
+      if (title) title.innerHTML = `¡VICTORIA TOTAL!<br><span style="font-size: 16px; color: #f1c40f;">¡HAS CONQUISTADO EL RÍO CAUDALOSO!</span>`;
+      if (story) story.innerHTML = `¡Extraordinario, Frogbert! Has cruzado los rápidos más feroces saltando de tronco en tronco y alcanzando el Templo Sagrado al final del río.<br>¡El valle y todos los animales celebran tu hazaña!`;
+      nextBtn.textContent = '🏆 JUGAR DE NUEVO (NIVEL 1)';
+      nextBtn.onclick = () => {
+        this.victoryScreen.style.display = 'none';
+        if (typeof options === 'function') options();
+        else if (options.onRestartGame) options.onRestartGame();
+      };
+      if (restartBtn) {
+        restartBtn.textContent = '🌊 REPETIR NIVEL 2 (RÍO)';
+        restartBtn.onclick = () => {
+          this.victoryScreen.style.display = 'none';
+          if (options.onReplayLevel2) options.onReplayLevel2();
+        };
+      }
+    } else {
+      if (title) title.innerHTML = `¡NIVEL 1 COMPLETADO!<br><span style="font-size: 16px; color: #f1c40f;">EL EXTERMINADOR HA CAÍDO</span>`;
+      if (story) story.innerHTML = `¡Gran trabajo, Frogbert! Talabot Titán ha caído al vacío, pero TALACORP ha bloqueado el cauce del río con troncos.<br><strong>¡Avanza río abajo saltando de tronco en tronco hasta llegar al final del río!</strong>`;
+      nextBtn.textContent = '🌊 CONTINUAR AL NIVEL 2 (EL RÍO)';
+      nextBtn.onclick = () => {
+        this.victoryScreen.style.display = 'none';
+        if (options.onNextLevel) options.onNextLevel();
+      };
+      if (restartBtn) {
+        restartBtn.textContent = '🔄 REPETIR NIVEL 1';
+        restartBtn.onclick = () => {
+          this.victoryScreen.style.display = 'none';
+          if (typeof options === 'function') options();
+          else if (options.onRestartLevel1) options.onRestartLevel1();
+        };
+      }
+    }
   }
 }

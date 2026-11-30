@@ -102,6 +102,41 @@ export class ParticleSystem {
     this.particles.push(ring);
   }
 
+  // Chapuzón con salpicaduras y ondas en el agua del río
+  spawnWaterSplash(position, count = 22) {
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x90e0ef, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    const ripple = new THREE.Mesh(this.ringGeo, ringMat);
+    ripple.position.set(position.x, 0.05, position.z);
+    ripple.userData = {
+      life: 0.65,
+      maxLife: 0.65,
+      scaleSpeed: 16.0
+    };
+    this.scene.add(ripple);
+    this.particles.push(ripple);
+
+    for (let i = 0; i < count; i++) {
+      const p = new THREE.Mesh(this.sphereGeo, this.waterMat.clone());
+      const isFoam = Math.random() < 0.45;
+      p.material.color.setHex(isFoam ? 0xffffff : 0x00b4d8);
+      p.position.set(position.x, 0.1, position.z).add(new THREE.Vector3(
+        (Math.random() - 0.5) * 0.9,
+        0,
+        (Math.random() - 0.5) * 0.9
+      ));
+      const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
+      const speed = 2.0 + Math.random() * 4.0;
+      p.userData = {
+        vel: new THREE.Vector3(Math.cos(angle) * speed, 4.0 + Math.random() * 5.0, Math.sin(angle) * speed),
+        life: 0.55,
+        maxLife: 0.55,
+        rotSpeed: (Math.random() - 0.5) * 10
+      };
+      this.scene.add(p);
+      this.particles.push(p);
+    }
+  }
+
   update(dt) {
     // 1. Actualizar luciérnagas
     const t = Date.now() * 0.001;

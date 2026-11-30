@@ -49,6 +49,7 @@ export class Player {
     this.fallDamageUnlocked = false;
     this.fallDamageFlash = 0;
     this.lastFallDamage = 0;
+    this.hasTrunkCollision = true;
 
     // Componentes visuales estilo Conker / N64
     this.modelContainer = null;
@@ -637,7 +638,7 @@ export class Player {
   handleCollisions(dt, platforms, camera) {
     this.fallPeakY = Math.max(this.fallPeakY, this.position.y, this.prevPosition.y);
     // 1. Colisión sólida contra el tronco central del árbol (cilindro cónico)
-    if (this.position.y < WORLD.TRUNK_HEIGHT + .2) {
+    if (this.hasTrunkCollision && this.position.y < WORLD.TRUNK_HEIGHT + .2) {
       const trunkRadius = trunkRadiusAt(this.position.y);
       const distXZ = Math.hypot(this.position.x, this.position.z);
       const minTrunkDist = trunkRadius + 0.35;

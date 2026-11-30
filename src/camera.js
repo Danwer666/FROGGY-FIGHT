@@ -20,6 +20,7 @@ export class ThirdPersonCamera {
     this.manualYaw = 0;
     this.pitch = 0.32;
     this.distance = 11.2;
+    this.mode = 'orbit'; // 'orbit' | 'level2'
 
     this.minPitch = -0.05;
     this.maxPitch = 1.05;
@@ -52,10 +53,10 @@ export class ThirdPersonCamera {
     this.currentYaw = val;
   }
 
-  resetPosition() {
+  resetPosition(forcedYaw = null) {
     if (this.target && this.target.position) {
       const p = this.target.position;
-      const initialAngle = Math.atan2(p.x, p.z);
+      const initialAngle = forcedYaw !== null ? forcedYaw : (this.mode === 'level2' ? 0 : Math.atan2(p.x, p.z));
       this.currentYaw = initialAngle;
       this.manualYaw = 0;
       this.currentPosition.set(
@@ -92,9 +93,12 @@ export class ThirdPersonCamera {
     const targetPos = this.target.position.clone().add(new THREE.Vector3(0, 0.8, 0));
     const targetY = targetPos.y;
 
-    // 2. Determinar ángulo deseado de cámara (Modo Órbita Inteligente alrededor del Tronco)
+    // 2. Determinar ángulo deseado de cámara (Modo Órbita Inteligente alrededor del Tronco vs Modo Libre Río)
     let desiredYaw;
-    if (targetY < WORLD.TRUNK_HEIGHT + .2) {
+    if (this.mode === 'level2') {
+      desiredYaw = this.currentYaw + this.manualYaw;
+      this.manualYaw = 0;
+    } else if (targetY < WORLD.TRUNK_HEIGHT + .2) {
       // En el tronco: órbita cilíndrica natural. La cámara se sitúa radialmente detrás de Froggy.
       const playerOrbitAngle = Math.atan2(targetPos.x, targetPos.z);
       desiredYaw = playerOrbitAngle + this.manualYaw;
@@ -134,8 +138,8 @@ export class ThirdPersonCamera {
       targetPos.z + offsetZ
     );
 
-    // 5. Prevención de colisión con el tronco central y anti-oclusión
-    if (targetPos.y < WORLD.TRUNK_HEIGHT + .2) {
+    // 5. Prevención de colisión con el tronco central y anti-oclusión (solo en Nivel 1)
+    if (this.mode !== 'level2' && targetPos.y < WORLD.TRUNK_HEIGHT + .2) {
       const currentTrunkRadius = trunkRadiusAt(idealCamPos.y);
       const minCamRadius = currentTrunkRadius + 1.2;
 

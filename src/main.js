@@ -13,6 +13,7 @@ import { TitleRoutine } from './title-routine.js';
 import { DeathSequence } from './death-sequence.js';
 import { VictoryCelebration } from './victory-celebration.js';
 import { SummitCutscene } from './summit-cutscene.js';
+import { RiverLevel } from './river-level.js';
 
 const BOSS_DEFEAT_DELAY = 2;
 
@@ -25,6 +26,13 @@ class Game {
     this.camera = null;
     this.renderer = null;
     this.tpCamera = null;
+
+    this.currentLevel = 1;
+    this.level1 = null;
+    this.level2 = null;
+    this.level1Group = null;
+    this.level2Group = null;
+    this.victoryLevel = 1;
 
     this.input = new InputManager();
     this.hud = new HUD();
@@ -42,7 +50,22 @@ class Game {
 
     this.initThree();
     this.setupUI();
+    this.checkAutoStart();
     this.animate();
+  }
+
+  checkAutoStart() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('level') === '2') {
+      this.titleRoutine?.dispose();
+      this.titleRoutine = null;
+      audio.init();
+      const startScreen = document.getElementById('start-screen');
+      if (startScreen) startScreen.style.display = 'none';
+      const utilBtns = document.getElementById('utility-buttons');
+      if (utilBtns) utilBtns.style.display = 'flex';
+      this.switchLevel(2);
+    }
   }
 
   initThree() {
@@ -78,9 +101,24 @@ class Game {
     toxicLight.position.set(10, 22, 0);
     this.scene.add(toxicLight);
 
-    // 5. Partículas y Entidades
+    // 5. Grupos de Nivel y Partículas
     this.particles = new ParticleSystem(this.scene);
-    this.level = new Level(this.scene);
+
+    this.level1Group = new THREE.Group();
+    this.level2Group = new THREE.Group();
+    this.scene.add(this.level1Group);
+    this.scene.add(this.level2Group);
+
+    this.level1 = new Level(this.level1Group);
+    this.level2 = new RiverLevel(this.level2Group, this.particles);
+    this.level2Group.visible = false;
+    this.level = this.level1;
+    this.currentLevel = 1;
+
+    this.level2.onVictoryCallback = () => {
+      this.startVictory(2);
+    };
+
     this.player = new Player(this.scene, this.particles);
     this.player.mesh.position.copy(this.player.position);
     this.boss = new BossBugZapper(this.scene, new THREE.Vector3(0, WORLD.BOSS_Y, 0), this.particles);
@@ -159,6 +197,23 @@ class Game {
             this.tpCamera.resetPosition();
           }
         );
+      };
+    }
+
+    // Botón JUGAR DIRECTAMENTE NIVEL 2
+    const startLvl2Btn = document.getElementById('btn-start-level2');
+    if (startLvl2Btn) {
+      startLvl2Btn.addEventListener('mouseenter', () => audio.playMenuHover());
+      startLvl2Btn.addEventListener('focus', () => audio.playMenuHover());
+      startLvl2Btn.onclick = () => {
+        this.titleRoutine?.dispose();
+        this.titleRoutine = null;
+        audio.init();
+        audio.playMenuSelect();
+        document.getElementById('start-screen').style.display = 'none';
+        const utilBtns = document.getElementById('utility-buttons');
+        if (utilBtns) utilBtns.style.display = 'flex';
+        this.switchLevel(2);
       };
     }
 
@@ -289,6 +344,18 @@ class Game {
       };
     }
 
+    const pauseSwitchBtn = document.getElementById('btn-pause-switch-level');
+    if (pauseSwitchBtn) {
+      pauseSwitchBtn.onclick = () => {
+        this.togglePause();
+        if (this.currentLevel === 1) {
+          this.switchLevel(2);
+        } else {
+          this.switchLevel(1);
+        }
+      };
+    }
+
     const warpBtn = document.getElementById('btn-warp');
     if (warpBtn) {
       warpBtn.onclick = (e) => {
@@ -331,29 +398,41 @@ class Game {
   warpPlayer() {
     if (!this.player || this.state !== 'playing') return;
     const warpBtn = document.getElementById('btn-warp');
-    const toSummit = this.player.position.y < WORLD.TRUNK_HEIGHT - 10;
 
-    if (toSummit) {
-      // Teletransportar directamente a la cima frente a la arena del jefe
-      this.player.position.set(0, WORLD.SUMMIT_Y + .4, 5.0);
-      this.player.prevPosition.copy(this.player.position);
-      this.player.velocity.set(0, 0, 0);
-    this.player.platformImpulse.set(0, 0, 0);
-      this.player.lastCheckpoint.set(0, WORLD.SUMMIT_Y + .4, 5.0);
-      if (warpBtn) warpBtn.textContent = '🌀 PORTAL: BASE';
+    if (this.currentLevel === 1) {
+      const toSummit = this.player.position.y < WORLD.TRUNK_HEIGHT - 10;
+      if (toSummit) {
+        // Teletransportar directamente a la cima frente a la arena del jefe
+        this.player.position.set(0, WORLD.SUMMIT_Y + .4, 5.0);
+        this.player.prevPosition.copy(this.player.position);
+        this.player.velocity.set(0, 0, 0);
+        this.player.platformImpulse.set(0, 0, 0);
+        this.player.lastCheckpoint.set(0, WORLD.SUMMIT_Y + .4, 5.0);
+        if (warpBtn) warpBtn.textContent = '🌊 IR A NIVEL 2';
+      } else {
+        // Desde la cima, pasar al Nivel 2
+        this.switchLevel(2);
+        return;
+      }
     } else {
-      // Teletransportar de vuelta a la base del pantano
-      this.player.position.set(0, 1.8, 11.0);
-      this.player.prevPosition.copy(this.player.position);
-      this.player.velocity.set(0, 0, 0);
-    this.player.platformImpulse.set(0, 0, 0);
-      this.player.lastCheckpoint.set(0, 1.6, 11.0);
-      if (warpBtn) warpBtn.textContent = '🌀 PORTAL: CIMA';
+      // En Nivel 2: Alternar entre la meta del río y el Nivel 1
+      const nearGoal = this.player.position.z <= -200;
+      if (!nearGoal) {
+        this.player.position.set(0, 2.5, -218.0);
+        this.player.prevPosition.copy(this.player.position);
+        this.player.velocity.set(0, 0, 0);
+        this.player.platformImpulse.set(0, 0, 0);
+        this.player.lastCheckpoint.set(0, 2.5, -218.0);
+        if (warpBtn) warpBtn.textContent = '🌀 VOLVER A NIVEL 1';
+      } else {
+        this.switchLevel(1);
+        return;
+      }
     }
 
     if (this.particles) {
-      this.particles.spawnShockwave(this.player.position, toSummit ? 0x9b59b6 : 0x00ff88);
-      this.particles.spawnDustPuff(this.player.position, 25, toSummit ? 0xbb86fc : 0x00ffff);
+      this.particles.spawnShockwave(this.player.position, 0x00ff88);
+      this.particles.spawnDustPuff(this.player.position, 25, 0x00ffff);
       this.particles.spawnSparks(this.player.position, 20);
     }
     audio.playTongueShoot();
@@ -361,8 +440,89 @@ class Game {
 
     this.player.fallPeakY = this.player.position.y;
     if (this.tpCamera) {
-      this.tpCamera.resetPosition();
+      this.tpCamera.resetPosition(this.currentLevel === 2 ? 0 : null);
     }
+  }
+
+  switchLevel(targetLevel, { fromCheckpoint = false } = {}) {
+    this.celebration?.dispose();
+    this.celebration = null;
+    document.body.classList.remove('is-victory');
+    this.hud.victoryScreen.style.display = 'none';
+
+    this.deathSequence?.dispose();
+    this.deathSequence = null;
+    document.body.classList.remove('is-dying');
+    this.hud.gameOverScreen.style.display = 'none';
+
+    this.currentLevel = targetLevel;
+
+    const pauseSwitchBtn = document.getElementById('btn-pause-switch-level');
+    const warpBtn = document.getElementById('btn-warp');
+
+    if (targetLevel === 2) {
+      this.level1Group.visible = false;
+      this.level2Group.visible = true;
+      this.level = this.level2;
+      this.boss.mesh.visible = false;
+      this.player.hasTrunkCollision = false;
+      this.tpCamera.mode = 'level2';
+
+      if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌲 CAMBIAR A NIVEL 1 (ÁRBOL)';
+      if (warpBtn) warpBtn.textContent = '🌊 META DEL RÍO';
+
+      const spawn = fromCheckpoint ? this.player.lastCheckpoint.clone() : new THREE.Vector3(0, 1.6, 8.0);
+      this.player.position.copy(spawn);
+      this.player.prevPosition.copy(spawn);
+      this.player.lastCheckpoint.copy(spawn);
+      this.player.velocity.set(0, 0, 0);
+      this.player.platformImpulse.set(0, 0, 0);
+      this.player.fallPeakY = spawn.y;
+      this.player.fallDamageUnlocked = false;
+      this.player.isGrounded = true;
+      this.player.facingAngle = Math.PI; // Mirar río abajo (hacia -Z)
+      this.player.mesh.rotation.y = Math.PI;
+
+      this.tpCamera.resetPosition(0);
+      audio.setTrack('jungle');
+
+      this.hud.showDialogue(
+        'NIVEL 2: EL RÍO CAUDALOSO',
+        [
+          '¡Has llegado al Río Caudaloso! La corriente arrastra decenas de troncos.',
+          'Salta de tronco en tronco hacia adelante. ¡Evita caer al agua y alcanza el Santuario al final del río!'
+        ]
+      );
+    } else {
+      this.level1Group.visible = true;
+      this.level2Group.visible = false;
+      this.level = this.level1;
+      this.boss.mesh.visible = true;
+      this.player.hasTrunkCollision = true;
+      this.tpCamera.mode = 'orbit';
+
+      if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌊 CAMBIAR A NIVEL 2 (RÍO)';
+      if (warpBtn) warpBtn.textContent = '🌀 PORTAL: CIMA';
+
+      const spawn = fromCheckpoint ? this.player.lastCheckpoint.clone() : new THREE.Vector3(0, 1.6, 11.0);
+      this.player.position.copy(spawn);
+      this.player.prevPosition.copy(spawn);
+      this.player.lastCheckpoint.copy(spawn);
+      this.player.velocity.set(0, 0, 0);
+      this.player.platformImpulse.set(0, 0, 0);
+      this.player.fallPeakY = spawn.y;
+      this.player.facingAngle = 0;
+      this.player.mesh.rotation.y = 0;
+
+      this.tpCamera.resetPosition();
+      audio.setTrack(spawn.y >= WORLD.TRUNK_HEIGHT - 2 ? 'boss' : spawn.y > 18 ? 'industrial' : 'jungle');
+    }
+
+    this.player.mesh.visible = true;
+    this.player.invulnerableTimer = 1.0;
+    this.player.tongueState = 'idle';
+    this.player.tongueMesh.visible = false;
+    this.state = 'playing';
   }
 
   onWindowResize() {
@@ -394,8 +554,9 @@ class Game {
     this.hud.dialogueBox.style.display = 'none';
   }
 
-  startVictory() {
+  startVictory(level = null) {
     if (this.state === 'victory') return;
+    this.victoryLevel = level || this.currentLevel;
     this.state = 'victory';
     document.exitPointerLock?.();
     this.hud.dialogueBox.style.display = 'none';
@@ -406,6 +567,11 @@ class Game {
   }
 
   restartGame({ fromCheckpoint = false } = {}) {
+    if (this.currentLevel === 2) {
+      this.switchLevel(2, { fromCheckpoint });
+      return;
+    }
+
     const spawn = fromCheckpoint ? this.player.lastCheckpoint.clone() : new THREE.Vector3(0, 1.6, 11);
     this.deathSequence?.dispose();
     this.deathSequence = null;
@@ -421,13 +587,13 @@ class Game {
     if (!fromCheckpoint) {
       this.player.bugsEaten = 0;
       this.player.coins = 0;
-      this.level.coins.forEach(coin => {
+      this.level1.coins.forEach(coin => {
         coin.alive = true;
         coin.mesh.visible = true;
         coin.mesh.position.copy(coin.basePos);
-        this.scene.add(coin.mesh);
+        this.level1Group.add(coin.mesh);
       });
-      this.level.bugs.forEach(bug => {
+      this.level1.bugs.forEach(bug => {
         bug.alive = true;
         bug.mesh.visible = true;
         bug.position.copy(bug.center);
@@ -439,7 +605,7 @@ class Game {
     this.player.fallPeakY = spawn.y;
     this.player.fallDamageUnlocked = fromCheckpoint && (this.player.fallDamageUnlocked || spawn.y >= WORLD.FIRST_CHECKPOINT_Y);
     this.player.fallDamageFlash = 0;
-    this.level.dynamicPlatforms.forEach(platform => platform.reset());
+    this.level1.dynamicPlatforms.forEach(platform => platform.reset());
     this.player.prevPosition.copy(this.player.position);
     this.player.mesh.position.copy(this.player.position);
     this.player.mesh.visible = true;
@@ -512,15 +678,29 @@ class Game {
       this.particles.update(dt);
       this.level.forestArt?.update(dt);
       this.renderer.render(this.scene, this.camera);
-      if (this.bossDefeatTime >= BOSS_DEFEAT_DELAY) this.startVictory();
+      if (this.bossDefeatTime >= BOSS_DEFEAT_DELAY) this.startVictory(1);
       this.input.resetOneShots();
       return;
     }
 
     if (this.state === 'victory' && this.celebration) {
       this.celebration.update(dt);
-      if (this.celebration.time >= 8 && this.hud.victoryScreen.style.display !== 'flex') {
-        this.hud.showVictory(() => this.restartGame());
+      if (this.celebration.time >= 6.5 && this.hud.victoryScreen.style.display !== 'flex') {
+        this.hud.showVictory({
+          level: this.victoryLevel || this.currentLevel,
+          onNextLevel: () => {
+            this.switchLevel(2);
+          },
+          onRestartLevel1: () => {
+            this.switchLevel(1);
+          },
+          onRestartGame: () => {
+            this.switchLevel(1);
+          },
+          onReplayLevel2: () => {
+            this.switchLevel(2);
+          }
+        });
       }
       this.renderer.render(this.celebration.scene, this.celebration.camera);
       this.input.resetOneShots();
@@ -570,60 +750,77 @@ class Game {
       this.level.update(dt, this.player, this.hud, this.input);
       this.tpCamera.update(dt);
 
-      const height = this.player.position.y;
-
-      const warpBtn = document.getElementById('btn-warp');
-      if (warpBtn) {
-        const toSummit = height < WORLD.TRUNK_HEIGHT - 10;
-        const targetLabel = toSummit ? '🌀 PORTAL: CIMA' : '🌀 PORTAL: BASE';
-        if (warpBtn.textContent !== targetLabel) {
-          warpBtn.textContent = targetLabel;
-        }
-      }
-
-      const reachedSummit = height >= WORLD.SUMMIT_Y - .1 && this.player.isGrounded;
-      const isBossActive = this.dialogueTriggeredBoss || reachedSummit;
-      if (isBossActive && height >= WORLD.TRUNK_HEIGHT - 2) {
-        audio.setTrack('boss');
-        this.boss.update(dt, this.player, this.tpCamera, this.input);
-
-        if (!this.dialogueTriggeredBoss && reachedSummit) {
-          this.dialogueTriggeredBoss = true;
-          this.summitCutscene = new SummitCutscene(
-            this.scene,
-            this.camera,
-            this.player,
-            this.boss,
-            this.hud,
-            () => {
-              this.summitCutscene = null;
-              this.tpCamera.resetPosition();
-            }
-          );
-        }
-
-        // Guía dinámica durante el agarre estilo Mario vs Bowser
-        const controlsHint = document.getElementById('controls-hint');
-        if (controlsHint) {
-          if (this.boss.state === 'grabbed') {
-            controlsHint.innerHTML = '💥 <b>¡AGARRADO!</b> [A/D o Ratón]: Girar más rápido &nbsp;|&nbsp; <b>[ESPACIO / Clic]: LANZAR A UNA MINA CON PÚAS</b>';
-            controlsHint.style.borderColor = '#f1c40f';
-          } else if (this.boss.state === 'dizzy') {
-            controlsHint.innerHTML = '⚡ <b>¡TALABOT ATURDIDO!</b> Acércate por la espalda o dispara tu lengua <b>[E / Clic]</b> a su cola para agarrarlo';
-            controlsHint.style.borderColor = '#2ecc71';
+      if (this.currentLevel === 2) {
+        const warpBtn = document.getElementById('btn-warp');
+        if (warpBtn) {
+          const nearGoal = this.player.position.z <= -200;
+          const targetLabel = nearGoal ? '🌀 VOLVER A NIVEL 1' : '🌊 META DEL RÍO';
+          if (warpBtn.textContent !== targetLabel) {
+            warpBtn.textContent = targetLabel;
           }
         }
 
-      } else if (height > 18) {
-        audio.setTrack('industrial');
+        const controlsHint = document.getElementById('controls-hint');
+        if (controlsHint) {
+          controlsHint.innerHTML = '🌊 <b>NIVEL 2: EL RÍO CAUDALOSO</b> &nbsp;|&nbsp; <b>[WASD]</b>: Avanzar río abajo &nbsp;|&nbsp; <b>[ESPACIO]</b>: Cargar Salto &nbsp;|&nbsp; <b>[E / Clic]</b>: Lianas';
+          controlsHint.style.borderColor = '#00bcd4';
+        }
       } else {
-        audio.setTrack('jungle');
-      }
+        const height = this.player.position.y;
 
-      if (this.boss.state === 'defeated') {
-        this.beginBossDefeat();
-        this.input.resetOneShots();
-        return;
+        const warpBtn = document.getElementById('btn-warp');
+        if (warpBtn) {
+          const toSummit = height < WORLD.TRUNK_HEIGHT - 10;
+          const targetLabel = toSummit ? '🌀 PORTAL: CIMA' : '🌊 IR A NIVEL 2';
+          if (warpBtn.textContent !== targetLabel) {
+            warpBtn.textContent = targetLabel;
+          }
+        }
+
+        const reachedSummit = height >= WORLD.SUMMIT_Y - .1 && this.player.isGrounded;
+        const isBossActive = this.dialogueTriggeredBoss || reachedSummit;
+        if (isBossActive && height >= WORLD.TRUNK_HEIGHT - 2) {
+          audio.setTrack('boss');
+          this.boss.update(dt, this.player, this.tpCamera, this.input);
+
+          if (!this.dialogueTriggeredBoss && reachedSummit) {
+            this.dialogueTriggeredBoss = true;
+            this.summitCutscene = new SummitCutscene(
+              this.scene,
+              this.camera,
+              this.player,
+              this.boss,
+              this.hud,
+              () => {
+                this.summitCutscene = null;
+                this.tpCamera.resetPosition();
+              }
+            );
+          }
+
+          // Guía dinámica durante el agarre estilo Mario vs Bowser
+          const controlsHint = document.getElementById('controls-hint');
+          if (controlsHint) {
+            if (this.boss.state === 'grabbed') {
+              controlsHint.innerHTML = '💥 <b>¡AGARRADO!</b> [A/D o Ratón]: Girar más rápido &nbsp;|&nbsp; <b>[ESPACIO / Clic]: LANZAR A UNA MINA CON PÚAS</b>';
+              controlsHint.style.borderColor = '#f1c40f';
+            } else if (this.boss.state === 'dizzy') {
+              controlsHint.innerHTML = '⚡ <b>¡TALABOT ATURDIDO!</b> Acércate por la espalda o dispara tu lengua <b>[E / Clic]</b> a su cola para agarrarlo';
+              controlsHint.style.borderColor = '#2ecc71';
+            }
+          }
+
+        } else if (height > 18) {
+          audio.setTrack('industrial');
+        } else {
+          audio.setTrack('jungle');
+        }
+
+        if (this.boss.state === 'defeated') {
+          this.beginBossDefeat();
+          this.input.resetOneShots();
+          return;
+        }
       }
 
       if (this.player.lives <= 0) {
