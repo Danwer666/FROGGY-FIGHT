@@ -878,3 +878,286 @@ body.is-start #utility-buttons { display: none !important; }
   .title-screen-nav { display: grid; grid-template-columns: 1fr 1fr; left: 6vw; right: 6vw; bottom: 18px; gap: 10px; }
   .title-menu-btn { height: 42px; padding: 0 10px; font-size: 8px; }
 }
+
+/* Diagrama visual de teclas WASD y acciones (Menú y HUD en juego) */
+.keycap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 38px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  color: #fef3c7;
+  background: linear-gradient(180deg, #2d5c4c 0%, #1d4035 100%);
+  border: 2px solid var(--brass, #d4a449);
+  border-top-color: #f3d07a;
+  border-bottom-width: 6px;
+  border-bottom-color: #8c6520;
+  border-radius: 7px;
+  box-shadow:
+    0 3px 0 #071412,
+    inset 0 2px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+    inset 3px 0 0 rgba(255, 255, 255, 0.08),
+    inset -3px 0 0 rgba(0, 0, 0, 0.18);
+  text-shadow: 0 1px 1px #061310;
+  transition: transform 0.08s ease, background 0.08s ease, box-shadow 0.08s ease;
+}
+
+.keycap-space {
+  min-width: 132px;
+  height: 36px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.keycap-enter {
+  min-width: 68px;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.keycap-sm {
+  min-width: 24px;
+  height: 23px;
+  padding: 0 6px;
+  font-size: 8px;
+  border-width: 1.5px;
+  border-bottom-width: 3px;
+  border-radius: 5px;
+}
+
+.keycap-enter-sm {
+  min-width: 44px;
+  font-size: 7px;
+}
+
+.keycap-wide {
+  min-width: 66px;
+  font-size: 7px;
+  letter-spacing: 0.04em;
+}
+
+.keycap.is-active {
+  background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+  color: #0b1f1c;
+  border-color: #fef08a;
+  text-shadow: none;
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #071412, 0 0 8px rgba(250, 204, 21, 0.55);
+}
+
+/* Modal de Controles */
+.controls-modal-box {
+  max-width: 800px;
+  width: min(94vw, 800px);
+}
+
+.controls-diagram-layout {
+  display: grid;
+  grid-template-columns: 0.95fr 1.55fr;
+  gap: 16px;
+  margin-bottom: 14px;
+  text-align: left;
+}
+
+.wasd-diagram-panel,
+.actions-diagram-panel {
+  background: rgba(6, 20, 18, 0.55);
+  border: 1px solid #486b57;
+  border-radius: 6px;
+  padding: 14px;
+}
+
+.diagram-section-title {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #facc15;
+  margin-bottom: 14px;
+  text-align: center;
+}
+
+.wasd-cross {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.wasd-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.keycap-with-dir {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.key-dir {
+  font-size: 9px;
+  line-height: 1.4;
+  color: #bcd6be;
+  white-space: nowrap;
+}
+
+.wasd-alt-note {
+  margin-top: 14px;
+  font-size: 9px;
+  color: #cbd5e1;
+  text-align: center;
+  line-height: 1.7;
+}
+
+.action-key-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.action-key-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 9px 12px;
+  border-radius: 5px;
+  border-left: 3px solid #2ecc71;
+}
+
+.action-key-row .ctrl-desc {
+  font-size: 10px;
+  line-height: 1.75;
+  color: #e2e8f0;
+}
+
+.action-keys {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.key-or {
+  font-size: 9px;
+  color: #cbd5e1;
+  margin: 0 2px;
+}
+
+.mouse-click-badge {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 8px;
+  line-height: 1.2;
+  color: #fde68a;
+}
+
+.mouse-diagram {
+  width: 28px;
+  height: 32px;
+  display: block;
+}
+
+.mouse-diagram-sm {
+  width: 16px;
+  height: 20px;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.controls-footer-tips {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ctrl-tip-pill {
+  background: rgba(16, 43, 43, 0.85);
+  border: 1px solid #486b57;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 9px;
+  color: #d4eac0;
+}
+
+/* Guía rápida en juego (#controls-hint) */
+#controls-hint {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 12px;
+}
+
+.hint-wasd-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-right: 12px;
+  border-right: 1px solid rgba(115, 140, 121, 0.45);
+}
+
+.wasd-cross-sm {
+  gap: 3px;
+}
+
+.wasd-cross-sm .wasd-row {
+  gap: 3px;
+}
+
+.hint-wasd-label {
+  font-size: 7px;
+  color: #bcd6be;
+  letter-spacing: 0.04em;
+}
+
+.hint-actions-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.hint-action-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 8px;
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.hint-sep {
+  color: #94a3b8;
+  font-size: 7px;
+}
+
+.hint-mouse {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid #64748b;
+  border-radius: 3px;
+  padding: 1px 4px;
+  font-size: 7px;
+  color: #fde68a;
+}
+
+.hint-tip {
+  color: #a7f3d0;
+  font-size: 8px;
+}
+
+@media (max-width: 680px) {
+  .controls-diagram-layout {
+    grid-template-columns: 1fr;
+  }
+}

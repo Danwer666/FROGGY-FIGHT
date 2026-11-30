@@ -23,6 +23,11 @@ export class InputManager {
     this.onDialogueAdvance = null;
     this.onPauseToggle = null;
     this.touchPointers = new Map();
+    this.hintKeycaps = new Map();
+    document.querySelectorAll('#controls-hint [data-hint-key]').forEach((el) => {
+      this.hintKeycaps.set(el.dataset.hintKey, el);
+    });
+    this.tongueHintHeld = false;
 
     this.setupListeners();
     this.setupTouchControls();
@@ -51,6 +56,7 @@ export class InputManager {
 
       if (code === 'KeyE' || code === 'KeyF') {
         this.keys.tonguePressed = true;
+        this.tongueHintHeld = true;
       }
 
       if (code === 'KeyQ') this.keys.cLeft = true;
@@ -61,12 +67,15 @@ export class InputManager {
           if (this.onDialogueAdvance) this.onDialogueAdvance();
         } else {
           this.keys.tonguePressed = true;
+          this.tongueHintHeld = true;
         }
       }
 
       if (code === 'Escape') {
         if (this.onPauseToggle) this.onPauseToggle();
       }
+
+      this.syncHintKeycaps();
     });
 
     window.addEventListener('keyup', (e) => {
@@ -81,8 +90,14 @@ export class InputManager {
         this.keys.isJumpHeld = false;
       }
 
+      if (code === 'KeyE' || code === 'KeyF' || code === 'Enter' || code === 'NumpadEnter') {
+        this.tongueHintHeld = false;
+      }
+
       if (code === 'KeyQ') this.keys.cLeft = false;
       if (code === 'KeyR') this.keys.cRight = false;
+
+      this.syncHintKeycaps();
     });
 
     // Control de ratón para órbita de cámara y disparo de lengua
@@ -118,13 +133,33 @@ export class InputManager {
 
   releaseInputs() {
     if (this.keys.isJumpHeld) this.keys.jumpReleased = true;
+    this.tongueHintHeld = false;
     for (const key of ['forward', 'backward', 'left', 'right', 'cLeft', 'cRight', 'jumpPressed', 'isJumpHeld', 'tonguePressed']) {
       this.keys[key] = false;
     }
+    this.syncHintKeycaps();
     this.mouse.isDown = false;
     this.mouse.deltaX = this.mouse.deltaY = 0;
     this.touchPointers.clear();
     document.querySelectorAll('[data-touch-action]').forEach(button => button.classList.remove('is-held'));
+  }
+
+  /** Actualiza el resaltado visual de las teclas activas en el HUD. */
+  syncHintKeycaps() {
+    if (!this.hintKeycaps || this.hintKeycaps.size === 0) return;
+    const state = {
+      forward: this.keys.forward,
+      left: this.keys.left,
+      backward: this.keys.backward,
+      right: this.keys.right,
+      jump: this.keys.isJumpHeld,
+      tongue: this.tongueHintHeld,
+      cLeft: this.keys.cLeft,
+      cRight: this.keys.cRight
+    };
+    for (const [key, el] of this.hintKeycaps) {
+      el.classList.toggle('is-active', Boolean(state[key]));
+    }
   }
 
   setupTouchControls() {

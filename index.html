@@ -55,9 +55,54 @@
   </div>
 
   <!-- Guía de controles -->
-  <div id="controls-hint">
-    [WASD] Moverse &nbsp;|&nbsp; [ESPACIO] Cargar Salto &nbsp;|&nbsp; [E / Enter / Clic] Lengua &nbsp;|&nbsp; [ESC] Pausa<br>
-    [Arrastrar Ratón / Q-R] Girar Cámara &nbsp;|&nbsp; [20 Bichos = +1 Vida]
+  <div id="controls-hint" aria-label="Guía rápida de controles">
+    <div class="hint-wasd-block">
+      <div class="wasd-cross wasd-cross-sm" aria-hidden="true">
+        <div class="wasd-row">
+          <kbd class="keycap keycap-sm" data-hint-key="forward">W</kbd>
+        </div>
+        <div class="wasd-row">
+          <kbd class="keycap keycap-sm" data-hint-key="left">A</kbd>
+          <kbd class="keycap keycap-sm" data-hint-key="backward">S</kbd>
+          <kbd class="keycap keycap-sm" data-hint-key="right">D</kbd>
+        </div>
+      </div>
+      <span class="hint-wasd-label">Moverse</span>
+    </div>
+    <div class="hint-actions-block">
+      <div class="hint-action-item">
+        <kbd class="keycap keycap-sm keycap-wide" data-hint-key="jump">ESPACIO</kbd>
+        <span>Cargar salto</span>
+      </div>
+      <div class="hint-action-item">
+        <kbd class="keycap keycap-sm" data-hint-key="tongue">E</kbd>
+        <span class="hint-sep">/</span>
+        <kbd class="keycap keycap-sm keycap-enter-sm" data-hint-key="tongue">ENTER</kbd>
+        <span class="hint-sep">/</span>
+        <svg class="mouse-diagram mouse-diagram-sm" viewBox="0 0 28 36" aria-hidden="true">
+          <path d="M14 5 C7 5 3 10 3 17 L3 25 C3 31 8 34 14 34 C20 34 25 31 25 25 L25 17 C25 10 21 5 14 5 Z" fill="#183830" stroke="#d4a449" stroke-width="2"/>
+          <path d="M14 5 C7 5 3 10 3 17 L14 17 Z" fill="#facc15"/>
+          <line x1="3" y1="17" x2="25" y2="17" stroke="#d4a449" stroke-width="1.5"/>
+          <line x1="14" y1="5" x2="14" y2="17" stroke="#d4a449" stroke-width="1.5"/>
+          <rect x="12.5" y="9" width="3" height="6" rx="1.5" fill="#0b1f1c"/>
+        </svg>
+        <span>Lengua</span>
+      </div>
+      <div class="hint-action-item">
+        <kbd class="keycap keycap-sm" data-hint-key="cLeft">Q</kbd>
+        <kbd class="keycap keycap-sm" data-hint-key="cRight">R</kbd>
+        <span class="hint-sep">/</span>
+        <span class="hint-mouse">Ratón</span>
+        <span>Cámara</span>
+      </div>
+      <div class="hint-action-item">
+        <kbd class="keycap keycap-sm">ESC</kbd>
+        <span>Pausa</span>
+      </div>
+      <div class="hint-action-item hint-tip">
+        <span>20 Bichos = +1 Vida</span>
+      </div>
+    </div>
   </div>
 
   <div id="jump-charge" role="progressbar" aria-label="Carga del salto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
@@ -148,34 +193,102 @@
 
     <!-- Sub-modal de Controles -->
     <div class="title-submodal" id="modal-controls" style="display: none;">
-      <div class="submodal-box" style="max-width: 580px;">
+      <div class="submodal-box controls-modal-box">
         <h2 class="submodal-title">📖 GUÍA DE CONTROLES</h2>
-        <div class="controls-guide-grid">
-          <div class="ctrl-card">
-            <span class="ctrl-key">[W][A][S][D] / Flechas</span>
-            <span class="ctrl-desc">Mover a Frogbert</span>
+
+        <div class="controls-diagram-layout">
+          <!-- Diagrama principal WASD -->
+          <div class="wasd-diagram-panel">
+            <div class="diagram-section-title">MOVIMIENTO</div>
+            <div class="wasd-cross" role="img" aria-label="Diagrama de teclas W A S D: W adelante, A izquierda, S atrás, D derecha">
+              <div class="wasd-row">
+                <div class="keycap-with-dir">
+                  <span class="key-dir">▲ Adelante</span>
+                  <kbd class="keycap">W</kbd>
+                </div>
+              </div>
+              <div class="wasd-row">
+                <div class="keycap-with-dir">
+                  <kbd class="keycap">A</kbd>
+                  <span class="key-dir">◀ Izq</span>
+                </div>
+                <div class="keycap-with-dir">
+                  <kbd class="keycap">S</kbd>
+                  <span class="key-dir">▼ Atrás</span>
+                </div>
+                <div class="keycap-with-dir">
+                  <kbd class="keycap">D</kbd>
+                  <span class="key-dir">Der ▶</span>
+                </div>
+              </div>
+            </div>
+            <div class="wasd-alt-note">También ↑ / ↓ para avanzar y retroceder</div>
           </div>
-          <div class="ctrl-card">
-            <span class="ctrl-key">[ESPACIO]</span>
-            <span class="ctrl-desc">Mantener para saltar alto / Avanzar diálogo</span>
-          </div>
-          <div class="ctrl-card">
-            <span class="ctrl-key">[E] / [Enter] o Clic Izquierdo</span>
-            <span class="ctrl-desc">Disparar lengua / Hablar con animales</span>
-          </div>
-          <div class="ctrl-card">
-            <span class="ctrl-key">[ESC]</span>
-            <span class="ctrl-desc">Pausar el juego</span>
-          </div>
-          <div class="ctrl-card">
-            <span class="ctrl-key">Ratón / [Q][R]</span>
-            <span class="ctrl-desc">Girar cámara 360°</span>
-          </div>
-          <div class="ctrl-card">
-            <span class="ctrl-key">Móvil / Táctil</span>
-            <span class="ctrl-desc">D-Pad táctil + botones virtuales</span>
+
+          <!-- Acciones y Cámara -->
+          <div class="actions-diagram-panel">
+            <div class="diagram-section-title">ACCIONES Y CÁMARA</div>
+            <div class="action-key-list">
+              <div class="action-key-row">
+                <div class="action-keys">
+                  <kbd class="keycap keycap-space">ESPACIO</kbd>
+                </div>
+                <span class="ctrl-desc">Mantener para cargar salto / Avanzar diálogo</span>
+              </div>
+              <div class="action-key-row">
+                <div class="action-keys">
+                  <kbd class="keycap">E</kbd>
+                  <kbd class="keycap keycap-enter">ENTER</kbd>
+                  <span class="key-or">o</span>
+                  <div class="mouse-click-badge" title="Clic izquierdo">
+                    <svg class="mouse-diagram" viewBox="0 0 36 42" aria-label="Clic izquierdo del ratón">
+                      <path d="M6 10 Q3 6 7 3" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>
+                      <path d="M3 15 Q0 13 2 9" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>
+                      <path d="M19 8 C12 8 8 13 8 20 L8 29 C8 36 13 40 19 40 C25 40 30 36 30 29 L30 20 C30 13 26 8 19 8 Z" fill="#183830" stroke="#d4a449" stroke-width="2"/>
+                      <path d="M19 8 C12 8 8 13 8 20 L19 20 Z" fill="#facc15"/>
+                      <line x1="8" y1="20" x2="30" y2="20" stroke="#d4a449" stroke-width="1.5"/>
+                      <line x1="19" y1="8" x2="19" y2="20" stroke="#d4a449" stroke-width="1.5"/>
+                      <rect x="17" y="11" width="4" height="7" rx="2" fill="#0b1f1c"/>
+                    </svg>
+                    <span>Clic</span>
+                  </div>
+                </div>
+                <span class="ctrl-desc">Disparar lengua / Comer bichos / Hablar</span>
+              </div>
+              <div class="action-key-row">
+                <div class="action-keys">
+                  <kbd class="keycap">Q</kbd>
+                  <kbd class="keycap">R</kbd>
+                  <span class="key-or">o</span>
+                  <div class="mouse-click-badge" title="Arrastrar ratón">
+                    <svg class="mouse-diagram" viewBox="0 0 36 42" aria-label="Mover ratón">
+                      <path d="M18 8 C11 8 7 13 7 20 L7 29 C7 36 12 40 18 40 C24 40 29 36 29 29 L29 20 C29 13 25 8 18 8 Z" fill="#183830" stroke="#d4a449" stroke-width="2"/>
+                      <line x1="7" y1="20" x2="29" y2="20" stroke="#d4a449" stroke-width="1.5"/>
+                      <line x1="18" y1="8" x2="18" y2="20" stroke="#d4a449" stroke-width="1.5"/>
+                      <rect x="16" y="11" width="4" height="7" rx="2" fill="#facc15"/>
+                      <path d="M2 24 L5 21 L5 27 Z" fill="#2ecc71"/>
+                      <path d="M34 24 L31 21 L31 27 Z" fill="#2ecc71"/>
+                    </svg>
+                    <span>Ratón</span>
+                  </div>
+                </div>
+                <span class="ctrl-desc">Girar cámara 360°</span>
+              </div>
+              <div class="action-key-row">
+                <div class="action-keys">
+                  <kbd class="keycap">ESC</kbd>
+                </div>
+                <span class="ctrl-desc">Pausar el juego</span>
+              </div>
+            </div>
           </div>
         </div>
+
+        <div class="controls-footer-tips">
+          <div class="ctrl-tip-pill">🦟 20 Bichos = +1 Vida</div>
+          <div class="ctrl-tip-pill">📱 Móvil: D-Pad táctil + botones virtuales</div>
+        </div>
+
         <button class="btn-n64 btn-close-submodal" id="btn-close-controls" style="margin-top: 14px;">🔙 VOLVER</button>
       </div>
     </div>
