@@ -52,8 +52,9 @@ export class HUD {
 
   update(player, level, boss) {
     if (this.jumpCharge) {
-      const ratio = Math.min(player.chargeTime / 0.35, 1);
-      this.jumpCharge.hidden = !player.isChargingJump;
+      const showChargeBar = player.isChargingJump && player.chargeTime >= 0.12;
+      const ratio = Math.min(Math.max(0, player.chargeTime - 0.1) / 0.35, 1);
+      this.jumpCharge.hidden = !showChargeBar;
       this.jumpCharge.setAttribute('aria-valuenow', Math.round(ratio * 100));
       this.jumpChargeFill.style.transform = `scaleX(${ratio})`;
       this.jumpChargeLabel.textContent = ratio >= 1 ? '¡SUELTA PARA SALTAR!' : 'CARGANDO SALTO';

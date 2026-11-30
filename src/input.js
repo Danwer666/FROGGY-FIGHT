@@ -23,6 +23,18 @@ export class InputManager {
     this.onDialogueAdvance = null;
     this.onPauseToggle = null;
     this.touchPointers = new Map();
+    this.activeGamepadIndex = null;
+    this.gpState = {
+      forward: false,
+      backward: false,
+      left: false,
+      right: false,
+      cLeft: false,
+      cRight: false,
+      jumpHeld: false,
+      tongueHeld: false,
+      pauseHeld: false
+    };
     this.hintKeycaps = new Map();
     document.querySelectorAll('#controls-hint [data-hint-key]').forEach((el) => {
       this.hintKeycaps.set(el.dataset.hintKey, el);
@@ -129,6 +141,15 @@ export class InputManager {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.releaseInputs();
     });
+    window.addEventListener('gamepadconnected', (e) => {
+      this.activeGamepadIndex = e.gamepad.index;
+      console.log('🎮 Gamepad conectado:', e.gamepad.id, 'mapping:', e.gamepad.mapping);
+    });
+    window.addEventListener('gamepaddisconnected', (e) => {
+      if (this.activeGamepadIndex === e.gamepad.index) {
+        this.activeGamepadIndex = null;
+      }
+    });
   }
 
   releaseInputs() {
@@ -153,7 +174,7 @@ export class InputManager {
       backward: this.keys.backward,
       right: this.keys.right,
       jump: this.keys.isJumpHeld,
-      tongue: this.tongueHintHeld,
+      tongue: this.tongueHintHeld || this.gpState.tongueHeld,
       cLeft: this.keys.cLeft,
       cRight: this.keys.cRight
     };
@@ -198,36 +219,120 @@ export class InputManager {
   }
 
   updateGamepad() {
-    const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
-    const gp = gamepads[0];
-    if (!gp) return;
+    const rawPads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pads = Array.from(rawPads).filter(g => g && g.connected !== false);
 
-    // Stick izquierdo
-    const deadzone = 0.2;
-    const ax0 = gp.axes[0];
-    const ax1 = gp.axes[1];
-
-    if (Math.abs(ax0) > deadzone) {
-      if (ax0 < -deadzone) this.keys.left = true;
-      if (ax0 > deadzone) this.keys.right = true;
-    }
-    if (Math.abs(ax1) > deadzone) {
-      if (ax1 < -deadzone) this.keys.forward = true;
-      if (ax1 > deadzone) this.keys.backward = true;
+    // Si hay varios mandos registrados en Windows, elegir automáticamente el que tenga actividad
+    for (const pad of pads) {
+      const hasBtn = pad.buttons.some(b => b && (b.pressed || b.value > 0.3));
+      const hasAxis = pad.axes.some(a => Math.abs(a) > 0.28 && Math.abs(a) <= 1.05);
+      if (hasBtn || hasAxis) {
+        this.activeGamepadIndex = pad.index;
+        break;
+      }
     }
 
-    // Botones A (salto) y X/Gatillo (lengua)
-    if (gp.buttons[0] && gp.buttons[0].pressed) {
-      if (!this.keys.isJumpHeld) this.keys.jumpPressed = true;
-      this.keys.isJumpHeld = true;
-    } else if (this.keys.isJumpHeld) {
+    const gp = (this.activeGamepadIndex !== null && rawPads[this.activeGamepadIndex])
+      || pads[0]
+      || null;
+
+    if (!gp) {
+      if (this.gpState.jumpHeld) {
+        this.keys.jumpReleased = true;
+        this.keys.isJumpHeld = false;
+      }
+      for (const dir of ['forward', 'backward', 'left', 'right', 'cLeft', 'cRight']) {
+        if (this.gpState[dir]) this.keys[dir] = false;
+        this.gpState[dir] = false;
+      }
+      this.gpState.jumpHeld = false;
+      this.gpState.tongueHeld = false;
+      this.gpState.pauseHeld = false;
+      return;
+    }
+
+    const deadzone = 0.22;
+    const ax0 = gp.axes[0] || 0;
+    const ax1 = gp.axes[1] || 0;
+    let dpadUp = Boolean(gp.buttons[12]?.pressed);
+    let dpadDown = Boolean(gp.buttons[13]?.pressed);
+    let dpadLeft = Boolean(gp.buttons[14]?.pressed);
+    let dpadRight = Boolean(gp.buttons[15]?.pressed);
+
+    // Soporte para cruceta en modo D-Input / 8BitDo (axes[9] hat switch)
+    if (gp.axes.length > 9 && gp.axes[9] <= 1.05) {
+      const hat = gp.axes[9];
+      if (hat >= -1.05 && hat <= -0.75) dpadUp = true;
+      else if (hat > -0.75 && hat <= -0.25) { dpadUp = true; dpadRight = true; }
+      else if (hat > -0.25 && hat <= 0.05) dpadRight = true;
+      else if (hat > 0.05 && hat <= 0.35) { dpadRight = true; dpadDown = true; }
+      else if (hat > 0.35 && hat <= 0.6) dpadDown = true;
+      else if (hat > 0.6 && hat <= 0.85) { dpadDown = true; dpadLeft = true; }
+      else if (hat > 0.85 && hat <= 1.05) dpadLeft = true;
+    }
+
+    const nextDirs = {
+      left: ax0 < -deadzone || dpadLeft,
+      right: ax0 > deadzone || dpadRight,
+      forward: ax1 < -deadzone || dpadUp,
+      backward: ax1 > deadzone || dpadDown,
+      cLeft: Boolean(gp.buttons[4]?.pressed),
+      cRight: Boolean(gp.buttons[5]?.pressed)
+    };
+
+    for (const [dir, active] of Object.entries(nextDirs)) {
+      if (active) {
+        this.keys[dir] = true;
+      } else if (this.gpState[dir]) {
+        this.keys[dir] = false;
+      }
+      this.gpState[dir] = active;
+    }
+
+    // Stick derecho para girar cámara suavemente
+    const rx = gp.axes[2] || 0;
+    const ry = gp.axes[3] || 0;
+    if (Math.abs(rx) > deadzone) this.mouse.deltaX += rx * 14;
+    if (Math.abs(ry) > deadzone) this.mouse.deltaY += ry * 10;
+
+    // Botón A (salto y diálogo)
+    const jumpDown = Boolean(gp.buttons[0]?.pressed);
+    if (jumpDown) {
+      if (!this.gpState.jumpHeld) {
+        if (document.body.classList.contains('in-dialogue')) {
+          if (this.onDialogueAdvance) this.onDialogueAdvance();
+        } else {
+          if (!this.keys.isJumpHeld) this.keys.jumpPressed = true;
+          this.keys.isJumpHeld = true;
+          if (this.onDialogueAdvance) this.onDialogueAdvance();
+        }
+      }
+      this.gpState.jumpHeld = true;
+    } else if (this.gpState.jumpHeld) {
+      this.gpState.jumpHeld = false;
       this.keys.jumpReleased = true;
       this.keys.isJumpHeld = false;
     }
 
-    if (gp.buttons[2] && gp.buttons[2].pressed) {
-      this.keys.tonguePressed = true;
+    // Botón X / B / Gatillo RT (lengua, agarrar/lanzar y diálogo)
+    const tongueDown = Boolean(gp.buttons[2]?.pressed || gp.buttons[1]?.pressed || gp.buttons[7]?.pressed || (gp.buttons[7]?.value > 0.35));
+    if (tongueDown && !this.gpState.tongueHeld) {
+      if (document.body.classList.contains('in-dialogue')) {
+        if (this.onDialogueAdvance) this.onDialogueAdvance();
+      } else {
+        this.keys.tonguePressed = true;
+      }
     }
+    this.gpState.tongueHeld = tongueDown;
+
+    // Botón Start / Options (pausa)
+    const pauseDown = Boolean(gp.buttons[9]?.pressed);
+    if (pauseDown && !this.gpState.pauseHeld) {
+      if (this.onPauseToggle) this.onPauseToggle();
+    }
+    this.gpState.pauseHeld = pauseDown;
+
+    this.syncHintKeycaps();
   }
 
   resetOneShots() {

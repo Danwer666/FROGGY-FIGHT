@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,6 +8,7 @@
   <link rel="icon" type="image/png" href="./assets/frog-pixel-96.png">
   <link rel="stylesheet" href="./src/style.css">
 </head>
+
 <body>
   <div id="canvas-container"></div>
   <div class="crt-overlay" id="crt-screen"></div>
@@ -80,11 +82,12 @@
         <kbd class="keycap keycap-sm keycap-enter-sm" data-hint-key="tongue">ENTER</kbd>
         <span class="hint-sep">/</span>
         <svg class="mouse-diagram mouse-diagram-sm" viewBox="0 0 28 36" aria-hidden="true">
-          <path d="M14 5 C7 5 3 10 3 17 L3 25 C3 31 8 34 14 34 C20 34 25 31 25 25 L25 17 C25 10 21 5 14 5 Z" fill="#183830" stroke="#d4a449" stroke-width="2"/>
-          <path d="M14 5 C7 5 3 10 3 17 L14 17 Z" fill="#facc15"/>
-          <line x1="3" y1="17" x2="25" y2="17" stroke="#d4a449" stroke-width="1.5"/>
-          <line x1="14" y1="5" x2="14" y2="17" stroke="#d4a449" stroke-width="1.5"/>
-          <rect x="12.5" y="9" width="3" height="6" rx="1.5" fill="#0b1f1c"/>
+          <path d="M14 5 C7 5 3 10 3 17 L3 25 C3 31 8 34 14 34 C20 34 25 31 25 25 L25 17 C25 10 21 5 14 5 Z"
+            fill="#183830" stroke="#d4a449" stroke-width="2" />
+          <path d="M14 5 C7 5 3 10 3 17 L14 17 Z" fill="#facc15" />
+          <line x1="3" y1="17" x2="25" y2="17" stroke="#d4a449" stroke-width="1.5" />
+          <line x1="14" y1="5" x2="14" y2="17" stroke="#d4a449" stroke-width="1.5" />
+          <rect x="12.5" y="9" width="3" height="6" rx="1.5" fill="#0b1f1c" />
         </svg>
         <span>Lengua</span>
       </div>
@@ -105,79 +108,103 @@
     </div>
   </div>
 
-  <div id="jump-charge" role="progressbar" aria-label="Carga del salto" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
+  <div id="jump-charge" role="progressbar" aria-label="Carga del salto" aria-valuemin="0" aria-valuemax="100"
+    aria-valuenow="0" hidden>
     <span id="jump-charge-label">CARGANDO</span>
-    <div class="charge-track"><div id="jump-charge-fill"></div></div>
+    <div class="charge-track">
+      <div id="jump-charge-fill"></div>
+    </div>
   </div>
 
   <div id="touch-controls" aria-label="Controles táctiles">
     <div class="touch-dpad">
-      <button type="button" data-touch-action="forward" aria-label="Mover hacia adelante"><span class="touch-arrow up" aria-hidden="true"></span></button>
-      <button type="button" data-touch-action="left" aria-label="Mover a la izquierda"><span class="touch-arrow left" aria-hidden="true"></span></button>
-      <button type="button" data-touch-action="backward" aria-label="Mover hacia atrás"><span class="touch-arrow down" aria-hidden="true"></span></button>
-      <button type="button" data-touch-action="right" aria-label="Mover a la derecha"><span class="touch-arrow right" aria-hidden="true"></span></button>
+      <button type="button" data-touch-action="forward" aria-label="Mover hacia adelante"><span class="touch-arrow up"
+          aria-hidden="true"></span></button>
+      <button type="button" data-touch-action="left" aria-label="Mover a la izquierda"><span class="touch-arrow left"
+          aria-hidden="true"></span></button>
+      <button type="button" data-touch-action="backward" aria-label="Mover hacia atrás"><span class="touch-arrow down"
+          aria-hidden="true"></span></button>
+      <button type="button" data-touch-action="right" aria-label="Mover a la derecha"><span class="touch-arrow right"
+          aria-hidden="true"></span></button>
     </div>
     <div class="touch-actions">
       <div class="touch-camera">
-        <button type="button" data-touch-action="cLeft" aria-label="Girar cámara a la izquierda"><span class="touch-arrow left" aria-hidden="true"></span></button>
+        <button type="button" data-touch-action="cLeft" aria-label="Girar cámara a la izquierda"><span
+            class="touch-arrow left" aria-hidden="true"></span></button>
         <span>CAM</span>
-        <button type="button" data-touch-action="cRight" aria-label="Girar cámara a la derecha"><span class="touch-arrow right" aria-hidden="true"></span></button>
+        <button type="button" data-touch-action="cRight" aria-label="Girar cámara a la derecha"><span
+            class="touch-arrow right" aria-hidden="true"></span></button>
       </div>
       <div class="touch-action-row">
         <button type="button" data-touch-action="tongue">LENGUA</button>
-        <button type="button" data-touch-action="jump" aria-label="Mantener para cargar salto, soltar para saltar">SALTO</button>
+        <button type="button" data-touch-action="jump"
+          aria-label="Mantener para cargar salto, soltar para saltar">SALTO</button>
       </div>
     </div>
   </div>
 
   <!-- Botones de utilidad -->
   <div id="utility-buttons" style="display: none;">
-    <button class="icon-btn" id="btn-pause" style="background: #1e293b; border-color: #f1c40f; color: #f1c40f;">⏸️ PAUSA [ESC]</button>
-    <button class="icon-btn" id="btn-warp" style="background: rgba(142, 68, 173, 0.9); border-color: #bb86fc; color: #fff;">🌀 PORTAL: CIMA</button>
+    <button class="icon-btn" id="btn-pause" style="background: #1e293b; border-color: #f1c40f; color: #f1c40f;">⏸️ PAUSA
+      [ESC]</button>
+    <button class="icon-btn" id="btn-warp"
+      style="background: rgba(142, 68, 173, 0.9); border-color: #bb86fc; color: #fff;">🌀 PORTAL: CIMA</button>
     <button class="icon-btn" id="btn-audio">🔊 AUDIO: ON</button>
     <button class="icon-btn" id="btn-crt">📺 CRT: ON</button>
   </div>
 
   <!-- Pantalla de Pausa N64 -->
-  <div class="modal-screen" id="pause-screen" style="display: none; background: rgba(8, 14, 18, 0.88); backdrop-filter: blur(5px); z-index: 40;">
+  <div class="modal-screen" id="pause-screen"
+    style="display: none; background: rgba(8, 14, 18, 0.88); backdrop-filter: blur(5px); z-index: 40;">
     <h1 class="n64-logo" style="color: #f1c40f; font-size: 34px; margin-bottom: 8px;">⏸️ PAUSA</h1>
     <div class="subtitle-n64" style="color: #2ecc71; margin-bottom: 20px;">★ JUEGO DETENIDO ★</div>
     <div style="display: flex; flex-direction: column; gap: 12px; width: 260px; max-width: 90vw;">
-      <button class="btn-n64" id="btn-resume" style="background: #27ae60; border-color: #2ecc71; font-size: 13px;">▶️ CONTINUAR [ESC]</button>
-      <button class="btn-n64" id="btn-pause-switch-level" style="background: #0284c7; border-color: #38bdf8; font-size: 13px;">🌊 IR AL NIVEL 2 (RÍO)</button>
-      <button class="btn-n64" id="btn-pause-level3" style="background: #b45309; border-color: #f59e0b; font-size: 13px;">🚁 IR AL NIVEL 3 (PATO LEMUS)</button>
+      <button class="btn-n64" id="btn-resume" style="background: #27ae60; border-color: #2ecc71; font-size: 13px;">▶️
+        CONTINUAR [ESC]</button>
+      <button class="btn-n64" id="btn-pause-switch-level"
+        style="background: #0284c7; border-color: #38bdf8; font-size: 13px;">🌊 IR AL NIVEL 2 (RÍO)</button>
+      <button class="btn-n64" id="btn-pause-level3"
+        style="background: #b45309; border-color: #f59e0b; font-size: 13px;">🚁 IR AL NIVEL 3 (PATO LEMUS)</button>
       <button class="btn-n64 btn-restart" id="btn-pause-restart" style="font-size: 13px;">🔄 REINICIAR NIVEL</button>
-      <button class="btn-n64" id="btn-pause-audio" style="background: #2980b9; border-color: #3498db; font-size: 13px;">🔊 AUDIO: ON</button>
-      <button class="btn-n64" id="btn-pause-menu" style="background: #475569; border-color: #94a3b8; font-size: 13px;">🏠 MENÚ PRINCIPAL</button>
+      <button class="btn-n64" id="btn-pause-audio"
+        style="background: #2980b9; border-color: #3498db; font-size: 13px;">🔊 AUDIO: ON</button>
+      <button class="btn-n64" id="btn-pause-menu"
+        style="background: #475569; border-color: #94a3b8; font-size: 13px;">🏠 MENÚ PRINCIPAL</button>
     </div>
   </div>
 
   <!-- Pantalla de Inicio / Title Screen con Arte Oficial -->
   <div class="modal-screen" id="start-screen">
     <div class="title-screen-container">
-      <div class="title-heading"><span class="title-eyebrow">UNA AVENTURA EN EL ÁRBOL SAGRADO</span><h1>EL ASCENSO DE<br><strong>FROGBERT</strong></h1><p>Un pequeño héroe. Un gran salto.</p></div>
+      <div class="title-heading"><span class="title-eyebrow">UNA AVENTURA EN EL ÁRBOL SAGRADO</span>
+        <h1>EL ASCENSO DE<br><strong>FROGBERT</strong></h1>
+        <p>Un pequeño héroe. Un gran salto.</p>
+      </div>
       <div class="title-screen-nav" role="menu">
         <button id="btn-start" class="title-menu-btn btn-jugar" role="menuitem" aria-label="Jugar aventura">
           <span class="btn-cursor-pointer">▶</span>
-        <span class="menu-label">JUGAR AVENTURA</span></button>
-        <button id="btn-start-level2" class="title-menu-btn" role="menuitem" aria-label="Nivel 2 El Río" style="border-color: #00bcd4; color: #00bcd4;">
+          <span class="menu-label">JUGAR AVENTURA</span></button>
+        <button id="btn-start-level2" class="title-menu-btn" role="menuitem" aria-label="Nivel 2 El Río"
+          style="border-color: #00bcd4; color: #00bcd4;">
           <span class="btn-cursor-pointer">▶</span>
-        <span class="menu-label">🌊 NIVEL 2: EL RÍO</span></button>
-        <button id="btn-start-level3" class="title-menu-btn" role="menuitem" aria-label="Nivel 3 Pato Lemus" style="border-color: #f59e0b; color: #facc15;">
+          <span class="menu-label">🌊 NIVEL 2: EL RÍO</span></button>
+        <button id="btn-start-level3" class="title-menu-btn" role="menuitem" aria-label="Nivel 3 Pato Lemus"
+          style="border-color: #f59e0b; color: #facc15;">
           <span class="btn-cursor-pointer">▶</span>
-        <span class="menu-label">🚁 NIVEL 3: PATO LEMUS</span></button>
+          <span class="menu-label">🚁 NIVEL 3: PATO LEMUS</span></button>
         <button id="btn-options" class="title-menu-btn btn-opciones" role="menuitem" aria-label="Opciones del juego">
           <span class="btn-cursor-pointer">▶</span>
-        <span class="menu-label">OPCIONES</span></button>
-        <button id="btn-controls" class="title-menu-btn btn-controles" role="menuitem" aria-label="Controles e instrucciones">
+          <span class="menu-label">OPCIONES</span></button>
+        <button id="btn-controls" class="title-menu-btn btn-controles" role="menuitem"
+          aria-label="Controles e instrucciones">
           <span class="btn-cursor-pointer">▶</span>
-        <span class="menu-label">CONTROLES</span></button>
+          <span class="menu-label">CONTROLES</span></button>
         <button id="btn-credits" class="title-menu-btn btn-creditos" role="menuitem" aria-label="Créditos del juego">
           <span class="btn-cursor-pointer">▶</span>
-        <span class="menu-label">CRÉDITOS</span></button>
+          <span class="menu-label">CRÉDITOS</span></button>
         <button id="btn-exit" class="title-menu-btn btn-salir" role="menuitem" aria-label="Salir del juego">
           <span class="btn-cursor-pointer">▶</span>
-        <span class="menu-label">SALIR</span></button>
+          <span class="menu-label">SALIR</span></button>
       </div>
     </div>
 
@@ -208,7 +235,8 @@
           <!-- Diagrama principal WASD -->
           <div class="wasd-diagram-panel">
             <div class="diagram-section-title">MOVIMIENTO</div>
-            <div class="wasd-cross" role="img" aria-label="Diagrama de teclas W A S D: W adelante, A izquierda, S atrás, D derecha">
+            <div class="wasd-cross" role="img"
+              aria-label="Diagrama de teclas W A S D: W adelante, A izquierda, S atrás, D derecha">
               <div class="wasd-row">
                 <div class="keycap-with-dir">
                   <span class="key-dir">▲ Adelante</span>
@@ -250,13 +278,15 @@
                   <span class="key-or">o</span>
                   <div class="mouse-click-badge" title="Clic izquierdo">
                     <svg class="mouse-diagram" viewBox="0 0 36 42" aria-label="Clic izquierdo del ratón">
-                      <path d="M6 10 Q3 6 7 3" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M3 15 Q0 13 2 9" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M19 8 C12 8 8 13 8 20 L8 29 C8 36 13 40 19 40 C25 40 30 36 30 29 L30 20 C30 13 26 8 19 8 Z" fill="#183830" stroke="#d4a449" stroke-width="2"/>
-                      <path d="M19 8 C12 8 8 13 8 20 L19 20 Z" fill="#facc15"/>
-                      <line x1="8" y1="20" x2="30" y2="20" stroke="#d4a449" stroke-width="1.5"/>
-                      <line x1="19" y1="8" x2="19" y2="20" stroke="#d4a449" stroke-width="1.5"/>
-                      <rect x="17" y="11" width="4" height="7" rx="2" fill="#0b1f1c"/>
+                      <path d="M6 10 Q3 6 7 3" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round" />
+                      <path d="M3 15 Q0 13 2 9" fill="none" stroke="#facc15" stroke-width="2" stroke-linecap="round" />
+                      <path
+                        d="M19 8 C12 8 8 13 8 20 L8 29 C8 36 13 40 19 40 C25 40 30 36 30 29 L30 20 C30 13 26 8 19 8 Z"
+                        fill="#183830" stroke="#d4a449" stroke-width="2" />
+                      <path d="M19 8 C12 8 8 13 8 20 L19 20 Z" fill="#facc15" />
+                      <line x1="8" y1="20" x2="30" y2="20" stroke="#d4a449" stroke-width="1.5" />
+                      <line x1="19" y1="8" x2="19" y2="20" stroke="#d4a449" stroke-width="1.5" />
+                      <rect x="17" y="11" width="4" height="7" rx="2" fill="#0b1f1c" />
                     </svg>
                     <span>Clic</span>
                   </div>
@@ -270,12 +300,14 @@
                   <span class="key-or">o</span>
                   <div class="mouse-click-badge" title="Arrastrar ratón">
                     <svg class="mouse-diagram" viewBox="0 0 36 42" aria-label="Mover ratón">
-                      <path d="M18 8 C11 8 7 13 7 20 L7 29 C7 36 12 40 18 40 C24 40 29 36 29 29 L29 20 C29 13 25 8 18 8 Z" fill="#183830" stroke="#d4a449" stroke-width="2"/>
-                      <line x1="7" y1="20" x2="29" y2="20" stroke="#d4a449" stroke-width="1.5"/>
-                      <line x1="18" y1="8" x2="18" y2="20" stroke="#d4a449" stroke-width="1.5"/>
-                      <rect x="16" y="11" width="4" height="7" rx="2" fill="#facc15"/>
-                      <path d="M2 24 L5 21 L5 27 Z" fill="#2ecc71"/>
-                      <path d="M34 24 L31 21 L31 27 Z" fill="#2ecc71"/>
+                      <path
+                        d="M18 8 C11 8 7 13 7 20 L7 29 C7 36 12 40 18 40 C24 40 29 36 29 29 L29 20 C29 13 25 8 18 8 Z"
+                        fill="#183830" stroke="#d4a449" stroke-width="2" />
+                      <line x1="7" y1="20" x2="29" y2="20" stroke="#d4a449" stroke-width="1.5" />
+                      <line x1="18" y1="8" x2="18" y2="20" stroke="#d4a449" stroke-width="1.5" />
+                      <rect x="16" y="11" width="4" height="7" rx="2" fill="#facc15" />
+                      <path d="M2 24 L5 21 L5 27 Z" fill="#2ecc71" />
+                      <path d="M34 24 L31 21 L31 27 Z" fill="#2ecc71" />
                     </svg>
                     <span>Ratón</span>
                   </div>
@@ -292,6 +324,85 @@
           </div>
         </div>
 
+        <div class="gamepad-diagram-panel">
+          <div class="diagram-section-title">🎮 MANDO / GAMEPAD (XBOX)</div>
+          <div class="gamepad-svg-wrap">
+            <svg class="gamepad-diagram-svg" viewBox="0 0 520 205" role="img" aria-label="Diagrama de botones de mando Xbox: Stick izquierdo y cruceta para mover, Stick derecho y LB RB para cámara, A para saltar, X B y RT para lengua y lanzar, Start para pausa">
+              <!-- Etiquetas laterales izquierda -->
+              <text x="8" y="22" fill="#fde68a" font-size="10" font-weight="bold">LB</text>
+              <text x="28" y="22" fill="#cbd5e1" font-size="9">Cámara Izq.</text>
+              <line x1="92" y1="20" x2="178" y2="38" stroke="#d4a449" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+              <text x="8" y="84" fill="#fde68a" font-size="10" font-weight="bold">STICK IZQ.</text>
+              <text x="8" y="97" fill="#cbd5e1" font-size="9">Moverse</text>
+              <line x1="74" y1="86" x2="180" y2="86" stroke="#d4a449" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+              <text x="8" y="148" fill="#fde68a" font-size="10" font-weight="bold">CRUCETA</text>
+              <text x="8" y="161" fill="#cbd5e1" font-size="9">Moverse</text>
+              <line x1="68" y1="149" x2="212" y2="122" stroke="#d4a449" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+              <!-- Etiquetas laterales derecha -->
+              <text x="415" y="22" fill="#fde68a" font-size="10" font-weight="bold">RB</text>
+              <text x="435" y="22" fill="#cbd5e1" font-size="9">Cámara Der.</text>
+              <line x1="410" y1="20" x2="342" y2="38" stroke="#d4a449" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+              <text x="415" y="45" fill="#60a5fa" font-size="10" font-weight="bold">RT (Atrás)</text>
+              <text x="415" y="57" fill="#cbd5e1" font-size="9">Lengua / Lanzar</text>
+
+              <text x="405" y="92" fill="#60a5fa" font-size="10" font-weight="bold">X / B</text>
+              <text x="438" y="92" fill="#cbd5e1" font-size="9">Lengua / Lanzar</text>
+              <line x1="400" y1="89" x2="338" y2="85" stroke="#60a5fa" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+              <text x="405" y="128" fill="#4ade80" font-size="10" font-weight="bold">A</text>
+              <text x="418" y="128" fill="#cbd5e1" font-size="9">Saltar (Tap/Mantener)</text>
+              <line x1="400" y1="124" x2="324" y2="104" stroke="#4ade80" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+              <text x="405" y="164" fill="#fde68a" font-size="10" font-weight="bold">STICK DER.</text>
+              <text x="405" y="177" fill="#cbd5e1" font-size="9">Cámara 360°</text>
+              <line x1="400" y1="164" x2="294" y2="122" stroke="#d4a449" stroke-width="1.2" stroke-dasharray="3,2"/>
+
+              <text x="260" y="196" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="bold">START (centro der.) = Pausa</text>
+
+              <!-- Bumpers LB / RB -->
+              <rect x="172" y="34" width="44" height="10" rx="5" fill="#2d5c4c" stroke="#d4a449" stroke-width="1.5"/>
+              <rect x="304" y="34" width="44" height="10" rx="5" fill="#2d5c4c" stroke="#d4a449" stroke-width="1.5"/>
+
+              <!-- Cuerpo del mando Xbox -->
+              <path d="M168 46 Q260 36 352 46 Q378 52 384 96 L390 144 Q390 166 370 166 Q354 166 340 138 Q326 124 260 124 Q194 124 180 138 Q166 166 150 166 Q130 166 130 144 L136 96 Q142 52 168 46 Z" fill="#183830" stroke="#d4a449" stroke-width="2.5"/>
+
+              <!-- Stick Izquierdo -->
+              <circle cx="192" cy="84" r="15" fill="#0f241f" stroke="#d4a449" stroke-width="1.5"/>
+              <circle cx="192" cy="84" r="9" fill="#2d5c4c"/>
+
+              <!-- D-Pad / Cruceta -->
+              <path d="M216 112 h10 v-10 h8 v10 h10 v8 h-10 v10 h-8 v-10 h-10 z" fill="#0f241f" stroke="#d4a449" stroke-width="1.2"/>
+
+              <!-- Botones centro (Back / Start) -->
+              <circle cx="242" cy="82" r="4" fill="#475569"/>
+              <circle cx="260" cy="68" r="7" fill="#2d5c4c" stroke="#d4a449" stroke-width="1.2"/>
+              <circle cx="278" cy="82" r="4.5" fill="#facc15"/>
+              <line x1="278" y1="86" x2="260" y2="182" stroke="#facc15" stroke-width="1" stroke-dasharray="2,2"/>
+
+              <!-- Stick Derecho -->
+              <circle cx="288" cy="118" r="14" fill="#0f241f" stroke="#d4a449" stroke-width="1.5"/>
+              <circle cx="288" cy="118" r="8" fill="#2d5c4c"/>
+
+              <!-- Botones Y, X, B, A -->
+              <circle cx="322" cy="68" r="7" fill="#eab308"/>
+              <text x="322" y="71" text-anchor="middle" fill="#0b1f1c" font-size="8" font-weight="bold">Y</text>
+
+              <circle cx="308" cy="83" r="7" fill="#2563eb" stroke="#93c5fd" stroke-width="1.2"/>
+              <text x="308" y="86" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="bold">X</text>
+
+              <circle cx="336" cy="83" r="7" fill="#dc2626" stroke="#fca5a5" stroke-width="1.2"/>
+              <text x="336" y="86" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="bold">B</text>
+
+              <circle cx="322" cy="98" r="7.5" fill="#16a34a" stroke="#86efac" stroke-width="1.4"/>
+              <text x="322" y="101" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="bold">A</text>
+            </svg>
+          </div>
+        </div>
+
         <div class="controls-footer-tips">
           <div class="ctrl-tip-pill">🦟 10 Bichos = +1 Vida</div>
           <div class="ctrl-tip-pill">📱 Móvil: D-Pad táctil + botones virtuales</div>
@@ -305,11 +416,15 @@
     <div class="title-submodal" id="modal-credits" style="display: none;">
       <div class="submodal-box" style="max-width: 520px;">
         <h2 class="submodal-title">🏆 CRÉDITOS</h2>
-        <div style="background: rgba(6, 20, 18, 0.55); border: 1px solid #486b57; border-radius: 6px; padding: 16px; margin-bottom: 16px; line-height: 1.8;">
+        <div
+          style="background: rgba(6, 20, 18, 0.55); border: 1px solid #486b57; border-radius: 6px; padding: 16px; margin-bottom: 16px; line-height: 1.8;">
           <div style="color: #facc15; font-size: 13px; font-weight: bold; margin-bottom: 6px;">DJX Games</div>
-          <div style="color: #94a3b8; font-size: 10px; letter-spacing: 0.06em; margin-bottom: 14px;">powered by <span style="color: #2ecc71; font-weight: bold;">Bonilla Corps</span></div>
+          <div style="color: #94a3b8; font-size: 10px; letter-spacing: 0.06em; margin-bottom: 14px;">powered by <span
+              style="color: #2ecc71; font-weight: bold;">Bonilla Corps</span></div>
           <div style="color: #bcd6be; font-size: 10px; margin-bottom: 6px;">DESARROLLADORES</div>
-          <div style="color: #f8fafc; font-size: 12px; font-weight: bold;">Dany &nbsp;•&nbsp; Jules &nbsp;•&nbsp; Xander</div>
+          <div style="color: #f8fafc; font-size: 12px; font-weight: bold;">Danwer &nbsp;•&nbsp; Jules &nbsp;•&nbsp;
+            Xander
+          </div>
         </div>
         <button class="btn-n64 btn-close-submodal" id="btn-close-credits" style="font-size: 12px;">🔙 VOLVER</button>
       </div>
@@ -323,7 +438,8 @@
           ¿Deseas reiniciar la aventura o volver a la tranquilidad del pantano?
         </p>
         <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-          <button class="btn-n64" id="btn-action-reload" style="background: #e74c3c; border-color: #c0392b; font-size: 12px;">🔄 REINICIAR PÁGINA</button>
+          <button class="btn-n64" id="btn-action-reload"
+            style="background: #e74c3c; border-color: #c0392b; font-size: 12px;">🔄 REINICIAR PÁGINA</button>
           <button class="btn-n64 btn-close-submodal" id="btn-close-exit" style="font-size: 12px;">🔙 VOLVER</button>
         </div>
       </div>
@@ -334,7 +450,8 @@
   <div class="modal-screen" id="game-over-screen" style="display: none;">
     <h1 class="n64-logo" style="color: #e74c3c;">¡TE HAS QUEDADO<br>SIN VIDAS!</h1>
     <div class="story-card">
-      El bosque necesita tu tenacidad. ¡Caza más bichos para recuperar vidas y cuida tus pasos en las hojas que se inclinan!
+      El bosque necesita tu tenacidad. ¡Caza más bichos para recuperar vidas y cuida tus pasos en las hojas que se
+      inclinan!
     </div>
     <div class="game-over-actions">
       <button class="btn-n64" id="btn-continue-checkpoint">CONTINUAR DESDE CHECKPOINT</button>
@@ -344,7 +461,8 @@
 
   <!-- Pantalla de Victoria -->
   <div class="modal-screen" id="victory-screen" style="display: none;">
-    <h1 class="n64-logo" style="color: #2ecc71;">¡VICTORIA!<br><span style="font-size: 16px; color: #f1c40f;">EL EXTERMINADOR HA CAÍDO</span></h1>
+    <h1 class="n64-logo" style="color: #2ecc71;">¡VICTORIA!<br><span style="font-size: 16px; color: #f1c40f;">EL
+        EXTERMINADOR HA CAÍDO</span></h1>
     <div class="story-card">
       ¡Lo lograste, Frogbert! El Árbol Tapatio vuelve a respirar.<br>
       <i>La aventura continuará en el Nivel 2: El Halcón contra las Sierras Mecánicas.</i>
@@ -353,7 +471,8 @@
   </div>
 
   <!-- Tienda del Pantano entre niveles -->
-  <div class="modal-screen" id="shop-screen" style="display: none; background: rgba(6, 20, 18, 0.92); backdrop-filter: blur(6px); z-index: 70;">
+  <div class="modal-screen" id="shop-screen"
+    style="display: none; background: rgba(6, 20, 18, 0.92); backdrop-filter: blur(6px); z-index: 70;">
     <div class="submodal-box shop-box">
       <h2 class="submodal-title">🧪 TIENDA DEL PANTANO</h2>
       <div class="shop-coins-bar">
@@ -381,10 +500,12 @@
         </div>
       </div>
       <div id="shop-feedback" class="shop-feedback">Elige tus pociones antes de continuar.</div>
-      <button class="btn-n64" id="btn-shop-continue" style="background: #27ae60; border-color: #2ecc71; margin-top: 12px;">▶️ CONTINUAR AL SIGUIENTE NIVEL</button>
+      <button class="btn-n64" id="btn-shop-continue"
+        style="background: #27ae60; border-color: #2ecc71; margin-top: 12px;">▶️ CONTINUAR AL SIGUIENTE NIVEL</button>
     </div>
   </div>
 
   <script type="module" src="./src/main.js"></script>
 </body>
+
 </html>

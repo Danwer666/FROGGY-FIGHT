@@ -23,6 +23,7 @@ export class Player {
     this.coyoteTime = 0;
     this.jumpBuffer = 0;
     this.chargeTime = 0;
+    this.airChargeTime = 0;
     this.isChargingJump = false;
     this.hitstopTimer = 0;
     
@@ -64,6 +65,8 @@ export class Player {
     this.arms = [];
     this.shadow = null;
     this.shadowRing = null;
+    this.chargeRingGroup = null;
+    this.chargeSegments = [];
     this.oneUpSprite = null;
     this.oneUpTimer = 0;
     this.heartBreakLeft = null;
@@ -87,6 +90,7 @@ export class Player {
 
     this.createModel();
     this.createShadow();
+    this.createChargeRing();
     this.createOneUpBadge();
     this.createHeartBreakBadge();
     this.createTongueVisual();
@@ -286,6 +290,43 @@ export class Player {
     this.scene.add(this.shadowRing);
   }
 
+  createChargeRing() {
+    this.chargeRingGroup = new THREE.Group();
+    this.chargeRingGroup.rotation.x = -Math.PI / 2;
+    this.chargeRingGroup.visible = false;
+
+    // Fondo circular redondeado debajo de Frogbert
+    const bgGeo = new THREE.RingGeometry(0.64, 0.88, 32);
+    const bgMat = new THREE.MeshBasicMaterial({
+      color: 0x0b1f1c,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false
+    });
+    const bg = new THREE.Mesh(bgGeo, bgMat);
+    bg.renderOrder = 4;
+    this.chargeRingGroup.add(bg);
+
+    // 16 segmentos circulares que se llenan progresivamente
+    const segCount = 16;
+    const step = (Math.PI * 2) / segCount;
+    for (let i = 0; i < segCount; i++) {
+      const segGeo = new THREE.RingGeometry(0.67, 0.85, 4, 1, Math.PI / 2 - (i + 1) * step + 0.03, step - 0.06);
+      const segMat = new THREE.MeshBasicMaterial({
+        color: 0xfacc15,
+        transparent: true,
+        opacity: 0.95,
+        depthWrite: false
+      });
+      const seg = new THREE.Mesh(segGeo, segMat);
+      seg.renderOrder = 5;
+      seg.visible = false;
+      this.chargeRingGroup.add(seg);
+      this.chargeSegments.push(seg);
+    }
+    this.scene.add(this.chargeRingGroup);
+  }
+
   createOneUpBadge() {
     // Canvas pixel-art 8-bit (64x20) con NearestFilter para bordes nítidos
     const canvas = document.createElement('canvas');
@@ -479,7 +520,7 @@ export class Player {
     }
 
     this.handleTongueActions(dt, input, anchors, bugs, boss, camera);
-    this.handleCollisions(dt, platforms, camera);
+    this.handleCollisions(dt, platforms, camera, input);
     this.mesh.position.copy(this.position);
     this.updateAnimation(dt, input, boss);
     if (this.spinThrowTimer > 0) {
@@ -544,14 +585,21 @@ export class Player {
       this.velocity.x = moveDir.x * this.speed;
       this.velocity.z = moveDir.z * this.speed;
 
-      this.facingAngle = Math.atan2(moveDir.x, moveDir.z);
+      // Giro suave (varios frames de transición) para que no se vea tosco
+      const targetAngle = Math.atan2(moveDir.x, moveDir.z);
+      let diff = (targetAngle - this.facingAngle) % (Math.PI * 2);
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      if (diff > Math.PI) diff -= Math.PI * 2;
+      this.facingAngle += diff * (1 - Math.exp(-dt * 14));
       this.mesh.rotation.y = this.facingAngle;
     } else {
       this.velocity.x *= 0.8;
       this.velocity.z *= 0.8;
     }
 
-    this.velocity.y += this.gravity * dt;
+    // Gravedad asimétrica estilo Mario Bros: subida ágil y caída firme
+    const fallMult = this.velocity.y < 0 ? 1.25 : 1.0;
+    this.velocity.y += this.gravity * fallMult * dt;
     this.position.x += (this.velocity.x + this.platformImpulse.x) * dt;
     this.position.y += this.velocity.y * dt;
     this.position.z += (this.velocity.z + this.platformImpulse.z) * dt;
@@ -573,49 +621,74 @@ export class Player {
       if (this.isGrounded || this.coyoteTime > 0) {
         this.isChargingJump = true;
         this.chargeTime = 0;
+        this.airChargeTime = 0;
       } else {
-        // En el aire: registrar en el buffer para ejecutar al aterrizar
-        this.jumpBuffer = 0.14;
+        // Buffer en el aire: si mantiene presionado, carga al aterrizar sin apretarse en el aire
+        this.jumpBuffer = 0.16;
+        this.airChargeTime = 0;
+      }
+    }
+
+    if (!this.isGrounded && !this.isChargingJump) {
+      if (input.keys.isJumpHeld) {
+        this.airChargeTime = Math.min(this.airChargeTime + dt, 0.45);
+      } else if (input.keys.jumpReleased) {
+        this.airChargeTime = 0;
       }
     }
 
     if (this.isChargingJump) {
       this.chargeTime += dt;
-      // Compresión cómica elástica
-      const chargePct = Math.min(this.chargeTime / 0.35, 1.0);
-      this.squashStretch.set(1 + chargePct * 0.32, 0.80 - chargePct * 0.40, 1 + chargePct * 0.32);
+      if (this.chargeTime >= 0.1) {
+        const chargePct = Math.min((this.chargeTime - 0.1) / 0.35, 1.0);
+        this.squashStretch.set(1 + chargePct * 0.28, 0.84 - chargePct * 0.34, 1 + chargePct * 0.28);
+        this.cheeks.forEach(c => c.scale.setScalar(1 + chargePct * 1.2));
 
-      // Inflar mejillas
-      this.cheeks.forEach(c => c.scale.setScalar(1 + chargePct * 1.4));
+        if (this.chargeRingGroup) {
+          this.chargeRingGroup.visible = true;
+          this.chargeRingGroup.position.set(this.position.x, this.position.y + 0.06, this.position.z);
+          const lit = Math.max(1, Math.round(chargePct * this.chargeSegments.length));
+          const col = chargePct >= 1 ? 0x4ade80 : 0xfacc15;
+          this.chargeSegments.forEach((seg, idx) => {
+            seg.visible = idx < lit;
+            seg.material.color.setHex(col);
+          });
+        }
+      }
     } else {
+      if (this.chargeRingGroup) this.chargeRingGroup.visible = false;
       this.cheeks.forEach(c => c.scale.lerp(new THREE.Vector3(1, 1, 1), dt * 10));
     }
 
     if (input.keys.jumpReleased && this.isChargingJump) {
       this.isChargingJump = false;
-      const chargeRatio = Math.min(this.chargeTime / 0.35, 1.0);
+      if (this.chargeRingGroup) this.chargeRingGroup.visible = false;
+      const isShortTap = this.chargeTime < 0.12;
+      const chargeRatio = isShortTap ? 0 : Math.min((this.chargeTime - 0.1) / 0.35, 1.0);
 
       if (this.coyoteTime > 0 || this.isGrounded) {
         const activeJump = this.highJumpTimer > 0 ? this.jumpForce * 1.4 : this.jumpForce;
-        const jumpVel = activeJump * (0.85 + chargeRatio * 0.45);
+        const jumpVel = isShortTap
+          ? activeJump * 1.12
+          : activeJump * (1.18 + chargeRatio * 0.38);
         this.velocity.y = jumpVel;
         this.isGrounded = false;
         this.coyoteTime = 0;
         this.jumpBuffer = 0;
-        audio.playJump(chargeRatio);
-
-        // Estiramiento cómico en despegue
-        this.squashStretch.set(0.78, 1.42, 0.78);
-
-        // Nubes de polvo al despegar
+        audio.playJump(isShortTap ? 0.55 : 0.7 + chargeRatio * 0.3);
+        this.squashStretch.set(0.76, 1.38, 0.76);
         if (this.particles) {
-          this.particles.spawnDustPuff(this.position, 7);
+          this.particles.spawnDustPuff(this.position, 6);
         }
-
-        if (camera && chargeRatio > 0.6) {
-          camera.addTrauma(0.2);
+        if (camera && chargeRatio > 0.7) {
+          camera.addTrauma(0.18);
         }
       }
+    }
+
+    // Altura variable estilo Mario Bros en saltos rápidos
+    if (!input.keys.isJumpHeld && !this.isChargingJump && this.velocity.y > 5.0 && this.tongueState !== 'attached') {
+      this.velocity.y *= Math.exp(-dt * 12);
     }
   }
 
@@ -904,7 +977,7 @@ export class Player {
     this.tongueMesh.lookAt(targetWorld);
   }
 
-  handleCollisions(dt, platforms, camera) {
+  handleCollisions(dt, platforms, camera, input = null) {
     this.fallPeakY = Math.max(this.fallPeakY, this.position.y, this.prevPosition.y);
     // 1. Colisión sólida contra el tronco central del árbol (cilindro cónico)
     if (this.hasTrunkCollision && this.position.y < WORLD.TRUNK_HEIGHT + .2) {
@@ -992,15 +1065,20 @@ export class Player {
           }
         }
 
-        // Si el jugador pulsó salto en el aire justo antes de aterrizar (Jump Buffering)
-        if (this.jumpBuffer > 0 && this.lives > 0) {
+        // Al aterrizar: si mantuvo el botón en el aire, transferir a carga en suelo; si fue tap corto, saltito inmediato
+        if (this.lives > 0 && input?.keys?.isJumpHeld && this.airChargeTime >= 0.12) {
+          this.isChargingJump = true;
+          this.chargeTime = Math.min(this.airChargeTime, 0.45);
+          this.airChargeTime = 0;
+          this.jumpBuffer = 0;
+        } else if (this.jumpBuffer > 0 && this.lives > 0) {
           const activeJump = this.highJumpTimer > 0 ? this.jumpForce * 1.4 : this.jumpForce;
-          this.velocity.y = activeJump * 0.95;
+          this.velocity.y = activeJump * 1.12;
           this.isGrounded = false;
           this.jumpBuffer = 0;
           this.coyoteTime = 0;
-          audio.playJump(0.5);
-          this.squashStretch.set(0.8, 1.35, 0.8);
+          audio.playJump(0.85);
+          this.squashStretch.set(0.76, 1.36, 0.76);
           if (this.particles) {
             this.particles.spawnDustPuff(this.position, 6);
           }

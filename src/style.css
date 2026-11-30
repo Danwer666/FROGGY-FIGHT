@@ -1084,6 +1084,33 @@ body.is-start #utility-buttons { display: none !important; }
   gap: 8px;
 }
 
+.gamepad-diagram-panel {
+  background: rgba(6, 20, 18, 0.55);
+  border: 1px solid #486b57;
+  border-radius: 6px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.gamepad-svg-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.gamepad-diagram-svg {
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  font-family: Arial, sans-serif;
+}
+
+#jump-charge,
+.charge-track,
+#jump-charge-fill {
+  border-radius: 999px !important;
+}
+
 .ctrl-tip-pill {
   background: rgba(16, 43, 43, 0.85);
   border: 1px solid #486b57;
