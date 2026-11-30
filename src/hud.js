@@ -297,8 +297,8 @@ export class HUD {
 
     if (victoryLevel === 3) {
       shopBtn.style.display = 'none';
-      if (title) title.innerHTML = `¡VICTORIA TOTAL!<br><span style="font-size: 16px; color: #f1c40f;">¡DERROTASTE A PATO LEMUS!</span>`;
-      if (story) story.innerHTML = `¡Increíble, Frogbert! Derribaste el helicóptero de Pato Lemus usando la misma basura de TALACORP.<br>¡El bosque, el río y todo el pantano quedan a salvo!`;
+      if (title) title.innerHTML = `¡VICTORIA TOTAL!<br><span style="font-size: 16px; color: #f1c40f;">¡GRACIAS POR JUGAR!</span>`;
+      if (story) story.innerHTML = `¡Increíble, Frogbert! Derribaste a Pato Lemus con la misma basura de TALACORP. ¡El pantano queda a salvo!<br><br><strong style="color:#facc15;">DJX Games</strong> <span style="color:#94a3b8;">powered by</span> <strong style="color:#2ecc71;">Bonilla Corps</strong><br>Créditos: <strong>Dany • Jules • Xander</strong>`;
       nextBtn.textContent = '🏆 JUGAR DE NUEVO (NIVEL 1)';
       nextBtn.onclick = () => {
         this.victoryScreen.style.display = 'none';

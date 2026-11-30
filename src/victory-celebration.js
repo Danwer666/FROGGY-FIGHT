@@ -91,6 +91,23 @@ export class VictoryCelebration {
       pato.mesh.position.set(2.2, 0.15, -5.8);
       pato.mesh.rotation.set(-Math.PI * 0.48, 0.4, 0.35); // Tirado panza arriba / de lado
       this.stage.add(pato.mesh);
+
+      // Llamas y humo cómicos sobre Pato Lemus tirado y su helicóptero
+      this.victoryFlames = [];
+      const flameColors = [0xef4444, 0xf97316, 0xfacc15];
+      for (let i = 0; i < 14; i++) {
+        const isHeli = i >= 9;
+        const basePos = isHeli ? new THREE.Vector3(-2.6, 0.5, -6.4) : new THREE.Vector3(2.2, 0.35, -5.6);
+        const flame = new THREE.Mesh(
+          new THREE.ConeGeometry(0.24 + (i % 3) * 0.08, 0.7 + (i % 3) * 0.25, 5),
+          new THREE.MeshBasicMaterial({ color: flameColors[i % 3], transparent: true, opacity: 0.9 })
+        );
+        const ox = (Math.sin(i * 2.3) * 0.65);
+        const oz = (Math.cos(i * 1.9) * 0.55);
+        flame.position.set(basePos.x + ox, basePos.y, basePos.z + oz);
+        this.stage.add(flame);
+        this.victoryFlames.push({ mesh: flame, baseY: basePos.y, seed: i * 1.4 });
+      }
     }
 
     const paper = new THREE.PlaneGeometry(.10, .19);
@@ -169,6 +186,14 @@ export class VictoryCelebration {
       piece.position.set(Math.sin(seed) * 4 + Math.sin(t + seed) * .3,
         5 - ((t * (0.7 + (seed % 1) * .7) + seed) % 6), Math.cos(seed) * 3);
       piece.rotation.set(t * 2 + seed, seed + t, t * 1.5);
+    }
+    if (this.victoryFlames) {
+      for (const fl of this.victoryFlames) {
+        fl.mesh.scale.y = 0.8 + Math.abs(Math.sin(t * 14 + fl.seed)) * 0.85;
+        fl.mesh.scale.x = 0.85 + Math.cos(t * 11 + fl.seed) * 0.25;
+        fl.mesh.position.y = fl.baseY + Math.abs(Math.sin(t * 10 + fl.seed)) * 0.28;
+        fl.mesh.rotation.y = t * 3 + fl.seed;
+      }
     }
     const orbit = .16 * Math.sin(t * .35);
     const distance = this.camera.aspect < 1 ? 10.5 : 8;
