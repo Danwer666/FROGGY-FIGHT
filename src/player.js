@@ -70,6 +70,14 @@ export class Player {
     this.heartBreakRight = null;
     this.heartBreakTimer = 0;
     this.tongueMesh = null;
+
+    // Pociones activas (Tienda del Pantano)
+    this.highJumpTimer = 0;
+    this.hasWaterBounce = false;
+    this.hasRobotDisguise = false;
+    this.frogMat = null;
+    this.bellyMat = null;
+    this.robotGear = null;
     
     // Animación
     this.animTime = 0;
@@ -88,6 +96,8 @@ export class Player {
     // Paleta Rareware / Conker: verde saturado con pancita amarilla y ojos expresivos
     const frogMat = new THREE.MeshLambertMaterial({ color: 0xb5e65b, map: paintedTexture('skin'), flatShading: true });
     const bellyMat = new THREE.MeshLambertMaterial({ color: 0xe8ce74, flatShading: true });
+    this.frogMat = frogMat;
+    this.bellyMat = bellyMat;
     const eyeWhiteMat = new THREE.MeshLambertMaterial({ color: 0xfff6dc, emissive: 0x242318 });
     const pupilMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
     const eyelidMat = new THREE.MeshLambertMaterial({ color: 0x2e8623, flatShading: true });
@@ -222,6 +232,20 @@ export class Player {
     });
 
     this.modelContainer.add(this.backpack);
+
+    // 7. Disfraz de Robot (antena + visor metálico, oculto por defecto)
+    this.robotGear = new THREE.Group();
+    const metalMat = new THREE.MeshLambertMaterial({ color: 0x64748b, flatShading: true });
+    const visorMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const antennaPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.55, 6), metalMat);
+    antennaPole.position.set(0, 1.1, 0);
+    const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), visorMat);
+    antennaTip.position.set(0, 1.4, 0);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.14), visorMat);
+    visor.position.set(0, 0.58, 0.58);
+    this.robotGear.add(antennaPole, antennaTip, visor);
+    this.robotGear.visible = false;
+    this.modelContainer.add(this.robotGear);
   }
 
   createShadow() {
@@ -411,6 +435,10 @@ export class Player {
   }
 
   update(dt, input, platforms, anchors, bugs, boss, camera = null) {
+    if (this.highJumpTimer > 0) {
+      this.highJumpTimer = Math.max(0, this.highJumpTimer - dt);
+    }
+
     if (this.hitstopTimer > 0) {
       this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
       return;
@@ -551,7 +579,8 @@ export class Player {
       const chargeRatio = Math.min(this.chargeTime / 0.35, 1.0);
 
       if (this.coyoteTime > 0 || this.isGrounded) {
-        const jumpVel = this.jumpForce * (0.85 + chargeRatio * 0.45);
+        const activeJump = this.highJumpTimer > 0 ? this.jumpForce * 1.4 : this.jumpForce;
+        const jumpVel = activeJump * (0.85 + chargeRatio * 0.45);
         this.velocity.y = jumpVel;
         this.isGrounded = false;
         this.coyoteTime = 0;
@@ -588,7 +617,15 @@ export class Player {
       if (this.tongueLength >= distToTarget) {
         if (this.tongueTargetType === 'anchor') {
           this.tongueState = 'attached';
-          this.swingRopeLength = distToTarget;
+          // Limitar largo de cuerda para no sumergir a Frogbert bajo el agua al columpiarse
+          const maxSafeRope = Math.max(2.8, this.tongueAnchorPos.y - 1.1);
+          this.swingRopeLength = Math.min(Math.max(distToTarget, 2.5), maxSafeRope);
+          this.isGrounded = false;
+          this.swingVelocity.copy(this.velocity);
+          const fwd = new THREE.Vector3(Math.sin(this.facingAngle), 0, Math.cos(this.facingAngle));
+          if (Math.hypot(this.swingVelocity.x, this.swingVelocity.z) < 6) {
+            this.swingVelocity.addScaledVector(fwd, 9.0);
+          }
           audio.playTongueAttach();
           if (this.particles) this.particles.spawnSparks(this.tongueAnchorPos, 5);
         } else if (this.tongueTargetType === 'bug') {
@@ -645,11 +682,13 @@ export class Player {
         this.tongueState = 'idle';
         this.tongueMesh.visible = false;
         this.velocity.copy(this.swingVelocity);
-        this.velocity.y += 7.0;
-        audio.playJump(0.85);
+        // Mini salto al soltarse para acomodar el aterrizaje con comodidad
+        this.velocity.y = Math.max(this.velocity.y + 5.5, 9.5);
+        this.squashStretch.set(0.82, 1.28, 0.82);
+        audio.playJump(0.75);
 
         if (this.particles) this.particles.spawnDustPuff(this.position, 6);
-        if (camera) camera.addTrauma(0.25);
+        if (camera) camera.addTrauma(0.2);
       }
     }
   }
@@ -698,10 +737,10 @@ export class Player {
     let closestAnchorDist = this.maxTongueDist;
     anchors.forEach(anc => {
       const dist = headPos.distanceTo(anc.position);
-      if (dist < closestAnchorDist && anc.position.y > headPos.y + 0.4) {
+      if (dist < closestAnchorDist && anc.position.y > this.position.y - 0.5) {
         const toAnc = anc.position.clone().sub(headPos).normalize();
         const dot = forward.dot(toAnc);
-        if (dot > 0.08) {
+        if (dot > -0.15 || dist < 5.0) {
           closestAnchor = anc;
           closestAnchorDist = dist;
         }
@@ -726,31 +765,36 @@ export class Player {
   handleTongueSwing(dt, input) {
     this.prevPosition.copy(this.position);
 
-    const toPlayer = this.position.clone().sub(this.tongueAnchorPos);
-    toPlayer.normalize();
-    this.position.copy(this.tongueAnchorPos).add(toPlayer.multiplyScalar(this.swingRopeLength));
-
-    const g = new THREE.Vector3(0, this.gravity, 0);
-    const ropeDir = this.position.clone().sub(this.tongueAnchorPos).normalize();
-    const tensionForce = ropeDir.clone().multiplyScalar(-g.dot(ropeDir));
-    const netAccel = g.clone().add(tensionForce);
-
     const swingPush = new THREE.Vector3();
-    if (input.keys.forward) swingPush.z -= 20;
-    if (input.keys.backward) swingPush.z += 20;
-    if (input.keys.left) swingPush.x -= 20;
-    if (input.keys.right) swingPush.x += 20;
+    if (input.keys.forward) swingPush.z -= 26;
+    if (input.keys.backward) swingPush.z += 26;
+    if (input.keys.left) swingPush.x -= 26;
+    if (input.keys.right) swingPush.x += 26;
     swingPush.applyAxisAngle(new THREE.Vector3(0, 1, 0), input.cameraYaw || 0);
 
-    this.swingVelocity.add(netAccel.multiplyScalar(dt));
-    this.swingVelocity.add(swingPush.multiplyScalar(dt));
-    this.swingVelocity.multiplyScalar(0.985);
+    this.swingVelocity.y += this.gravity * dt;
+    this.swingVelocity.addScaledVector(swingPush, dt);
+    this.swingVelocity.multiplyScalar(Math.exp(-dt * 1.1));
 
-    this.position.add(this.swingVelocity.clone().multiplyScalar(dt));
+    this.position.addScaledVector(this.swingVelocity, dt);
+
+    // Restringir suavemente al arco del péndulo y proyectar velocidad tangencial
+    const ropeDir = this.position.clone().sub(this.tongueAnchorPos);
+    const curLen = ropeDir.length();
+    if (curLen > 0.001) {
+      ropeDir.divideScalar(curLen);
+      this.position.copy(this.tongueAnchorPos).addScaledVector(ropeDir, this.swingRopeLength);
+      const radialSpeed = this.swingVelocity.dot(ropeDir);
+      if (radialSpeed > 0) {
+        this.swingVelocity.addScaledVector(ropeDir, -radialSpeed);
+      }
+    }
+
     this.mesh.position.copy(this.position);
 
-    if (this.swingVelocity.lengthSq() > 1) {
-      this.mesh.rotation.y = Math.atan2(this.swingVelocity.x, this.swingVelocity.z);
+    if (Math.hypot(this.swingVelocity.x, this.swingVelocity.z) > 0.8) {
+      this.facingAngle = Math.atan2(this.swingVelocity.x, this.swingVelocity.z);
+      this.mesh.rotation.y = this.facingAngle;
     }
   }
 
@@ -933,7 +977,8 @@ export class Player {
 
         // Si el jugador pulsó salto en el aire justo antes de aterrizar (Jump Buffering)
         if (this.jumpBuffer > 0 && this.lives > 0) {
-          this.velocity.y = this.jumpForce * 0.95;
+          const activeJump = this.highJumpTimer > 0 ? this.jumpForce * 1.4 : this.jumpForce;
+          this.velocity.y = activeJump * 0.95;
           this.isGrounded = false;
           this.jumpBuffer = 0;
           this.coyoteTime = 0;
@@ -958,10 +1003,55 @@ export class Player {
   collectCoin() {
     audio.playCoin();
     this.coins++;
-    if (this.coins % 10 === 0) {
-      this.lives++;
-      audio.play1Up();
-      this.triggerOneUpAnimation();
+  }
+
+  applyPotion(type) {
+    if (type === 'jump') {
+      this.highJumpTimer = 20.0;
+    } else if (type === 'water') {
+      this.hasWaterBounce = true;
+    } else if (type === 'robot') {
+      this.hasRobotDisguise = true;
+    }
+    this.syncPotionVisuals();
+  }
+
+  consumeWaterBounce() {
+    if (!this.hasWaterBounce) return false;
+    this.hasWaterBounce = false;
+    this.velocity.y = 19.5;
+    this.isGrounded = false;
+    this.invulnerableTimer = 0.6;
+    audio.playJump(1.0);
+    if (this.particles) {
+      this.particles.spawnWaterSplash(this.position, 22);
+      this.particles.spawnShockwave(this.position, 0x38bdf8);
+    }
+    this.syncPotionVisuals();
+    return true;
+  }
+
+  breakRobotDisguise() {
+    if (!this.hasRobotDisguise) return;
+    this.hasRobotDisguise = false;
+    if (this.particles) {
+      this.particles.spawnSparks(this.position, 14);
+    }
+    this.syncPotionVisuals();
+  }
+
+  syncPotionVisuals() {
+    if (!this.frogMat || !this.bellyMat) return;
+    if (this.robotGear) this.robotGear.visible = this.hasRobotDisguise;
+    if (this.hasRobotDisguise) {
+      this.frogMat.color.setHex(0x94a3b8);
+      this.bellyMat.color.setHex(0x64748b);
+    } else if (this.hasWaterBounce) {
+      this.frogMat.color.setHex(0x38bdf8);
+      this.bellyMat.color.setHex(0xbae6fd);
+    } else {
+      this.frogMat.color.setHex(0xb5e65b);
+      this.bellyMat.color.setHex(0xe8ce74);
     }
   }
 

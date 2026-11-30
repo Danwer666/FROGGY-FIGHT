@@ -168,38 +168,52 @@ export class RiverLevel {
     return pine;
   }
 
-  // 2. Agua del Río Animada (azul con manchas cambiantes negras y café por contaminación)
+  // 2. Agua del Río Animada (superficie líquida brillante con textura fluida y contaminación)
+  createLiquidWaterTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#d8f3f7';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 42; i++) {
+        const x = (i * 37) % 128;
+        const y = (i * 53) % 128;
+        const h = 14 + (i % 4) * 8;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.28)' : 'rgba(120,210,225,0.22)';
+        ctx.fillRect(x, y, 3, h);
+      }
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(4, 28);
+    return tex;
+  }
+
   buildWater() {
     const waterLength = 270;
-    const waterGeo = new THREE.PlaneGeometry(30, waterLength, 24, 54);
+    const waterGeo = new THREE.PlaneGeometry(30, waterLength, 28, 64);
     const vertexCount = waterGeo.attributes.position.count;
     waterGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3));
 
-    const waterMat = new THREE.MeshLambertMaterial({
+    this.waterTexture = this.createLiquidWaterTexture();
+    const waterMat = new THREE.MeshPhongMaterial({
       color: 0xffffff,
+      map: this.waterTexture,
       vertexColors: true,
       transparent: true,
-      opacity: 0.88,
-      flatShading: true
+      opacity: 0.86,
+      shininess: 85,
+      specular: 0x67e8f9
     });
 
     this.waterMesh = new THREE.Mesh(waterGeo, waterMat);
     this.waterMesh.rotation.x = -Math.PI / 2;
     this.waterMesh.position.set(0, RIVER_CONFIG.WATER_Y, -115);
     this.group.add(this.waterMesh);
-
-    // Capa de espuma y residuos superficiales
-    const foamGeo = new THREE.PlaneGeometry(28, waterLength, 10, 20);
-    const foamMat = new THREE.MeshBasicMaterial({
-      color: 0x7fa39c,
-      transparent: true,
-      opacity: 0.24,
-      wireframe: true
-    });
-    this.waterFoam = new THREE.Mesh(foamGeo, foamMat);
-    this.waterFoam.rotation.x = -Math.PI / 2;
-    this.waterFoam.position.set(0, RIVER_CONFIG.WATER_Y + 0.04, -115);
-    this.group.add(this.waterFoam);
+    this.waterFoam = null;
 
     this.updatePollutedWater();
   }
@@ -484,11 +498,16 @@ export class RiverLevel {
       island.position.set(0, 0.5, data.z);
       this.group.add(island);
 
+      const radius = data.w * 0.5;
       const islandBox = new THREE.Box3(
-        new THREE.Vector3(-data.w * 0.5, -0.5, data.z - data.d * 0.5),
-        new THREE.Vector3(data.w * 0.5, 1.45, data.z + data.d * 0.5)
+        new THREE.Vector3(-radius, -0.5, data.z - radius),
+        new THREE.Vector3(radius, 1.45, data.z + radius)
       );
-      this.platforms.push({ mesh: island, getBounds: () => islandBox });
+      this.platforms.push({
+        mesh: island,
+        getBounds: () => islandBox,
+        supportsFoot: (pos, footR = 0.55) => Math.hypot(pos.x, pos.z - data.z) <= radius + footR * 0.45
+      });
 
       // Palmera / Árbol exótico en el islote
       const tree = this.createLowPolyPine();
@@ -529,9 +548,9 @@ export class RiverLevel {
   // 6. Ganchos de Lengua (Anchors) sobre Rápidos
   buildTongueAnchors() {
     const anchorPositions = [
-      new THREE.Vector3(0, 3.8, -27),
-      new THREE.Vector3(0, 4.2, -106),
-      new THREE.Vector3(0, 4.0, -186)
+      new THREE.Vector3(0, 6.0, -27),
+      new THREE.Vector3(0, 6.2, -106),
+      new THREE.Vector3(0, 6.0, -186)
     ];
 
     anchorPositions.forEach(pos => {
@@ -671,10 +690,11 @@ export class RiverLevel {
   update(dt, frog, hud = null, input = null) {
     this.waterTime += dt;
 
-    // 1. Animación del agua contaminada y espuma (efecto de río rápido)
+    // 1. Animación del agua contaminada y corriente líquida
     this.updatePollutedWater();
-    if (this.waterFoam) {
-      this.waterFoam.position.z = -115 + ((this.waterTime * 14) % 18);
+    if (this.waterTexture) {
+      this.waterTexture.offset.y -= dt * 1.4;
+      this.waterTexture.offset.x = Math.sin(this.waterTime * 0.6) * 0.08;
     }
     for (let i = 0; i < this.floatingProps.length; i++) {
       const item = this.floatingProps[i];
@@ -745,6 +765,10 @@ export class RiverLevel {
   }
 
   onPlayerSplash(frog) {
+    if (frog.consumeWaterBounce && frog.consumeWaterBounce()) {
+      return;
+    }
+
     audio.playWaterSplash();
 
     if (this.particles) {

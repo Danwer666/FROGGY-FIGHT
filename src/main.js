@@ -680,7 +680,68 @@ class Game {
     this.player.invulnerableTimer = 1.0;
     this.player.tongueState = 'idle';
     this.player.tongueMesh.visible = false;
+    this.player.syncPotionVisuals();
     this.state = 'playing';
+  }
+
+  openShop(nextLevel) {
+    const shopScreen = document.getElementById('shop-screen');
+    const coinsLabel = document.getElementById('shop-coins-count');
+    const feedback = document.getElementById('shop-feedback');
+    const continueBtn = document.getElementById('btn-shop-continue');
+    if (!shopScreen) {
+      this.switchLevel(nextLevel);
+      return;
+    }
+
+    const refreshShop = () => {
+      if (coinsLabel) coinsLabel.textContent = String(this.player.coins);
+      shopScreen.querySelectorAll('.shop-buy-btn').forEach((btn) => {
+        const potion = btn.dataset.potion;
+        const cost = Number(btn.dataset.cost || 0);
+        const alreadyActive =
+          (potion === 'jump' && this.player.highJumpTimer > 0) ||
+          (potion === 'water' && this.player.hasWaterBounce) ||
+          (potion === 'robot' && this.player.hasRobotDisguise);
+        btn.disabled = alreadyActive || this.player.coins < cost;
+        btn.textContent = alreadyActive ? '✅ ACTIVA' : `🪙 ${cost} MONEDAS`;
+      });
+    };
+
+    if (feedback) feedback.textContent = 'Elige tus pociones antes de continuar.';
+    refreshShop();
+    shopScreen.style.display = 'flex';
+
+    shopScreen.querySelectorAll('.shop-buy-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const potion = btn.dataset.potion;
+        const cost = Number(btn.dataset.cost || 0);
+        if (this.player.coins < cost) return;
+        this.player.coins -= cost;
+        this.player.applyPotion(potion);
+        audio.playCoin();
+        if (feedback) {
+          const names = {
+            jump: '🦘 ¡Poción de Salto Alto activada (20s)!',
+            water: '💧 ¡Poción Azul Acuática activada (1 rebote en agua)!',
+            robot: '🤖 ¡Disfraz Robot equipado para engañar a Pato Lemus!'
+          };
+          feedback.textContent = names[potion] || '¡Poción comprada!';
+        }
+        refreshShop();
+      };
+    });
+
+    if (continueBtn) {
+      continueBtn.textContent = nextLevel === 3
+        ? '🚁 CONTINUAR AL NIVEL 3 (PATO LEMUS)'
+        : '🌊 CONTINUAR AL NIVEL 2 (EL RÍO)';
+      continueBtn.onclick = () => {
+        audio.playMenuSelect();
+        shopScreen.style.display = 'none';
+        this.switchLevel(nextLevel);
+      };
+    }
   }
 
   onWindowResize() {
@@ -849,6 +910,9 @@ class Game {
           level: wonLevel,
           onNextLevel: () => {
             this.switchLevel(wonLevel === 2 ? 3 : 2);
+          },
+          onOpenShop: () => {
+            this.openShop(wonLevel === 2 ? 3 : 2);
           },
           onRestartLevel1: () => {
             this.switchLevel(1);

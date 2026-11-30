@@ -352,6 +352,39 @@
     <button class="btn-n64" id="btn-victory-restart">JUGAR DE NUEVO</button>
   </div>
 
+  <!-- Tienda del Pantano entre niveles -->
+  <div class="modal-screen" id="shop-screen" style="display: none; background: rgba(6, 20, 18, 0.92); backdrop-filter: blur(6px); z-index: 70;">
+    <div class="submodal-box shop-box">
+      <h2 class="submodal-title">🧪 TIENDA DEL PANTANO</h2>
+      <div class="shop-coins-bar">
+        <img src="./assets/coin-pixel-96.png" class="hud-pixel-icon" alt="Monedas" style="width: 24px; height: 24px;" />
+        <span>TUS MONEDAS: <strong id="shop-coins-count" style="color: #facc15;">0</strong></span>
+      </div>
+      <div class="shop-grid">
+        <div class="shop-card">
+          <div class="shop-icon">🦘</div>
+          <div class="shop-name">Poción Salto Alto</div>
+          <div class="shop-desc">Salta mucho más alto durante 20 segundos.</div>
+          <button class="btn-n64 shop-buy-btn" data-potion="jump" data-cost="5">🪙 5 MONEDAS</button>
+        </div>
+        <div class="shop-card">
+          <div class="shop-icon">💧</div>
+          <div class="shop-name">Poción Azul Acuática</div>
+          <div class="shop-desc">Te vuelve azul para rebotar sobre el agua 1 vez sin daño.</div>
+          <button class="btn-n64 shop-buy-btn" data-potion="water" data-cost="8">🪙 8 MONEDAS</button>
+        </div>
+        <div class="shop-card">
+          <div class="shop-icon">🤖</div>
+          <div class="shop-name">Disfraz Robot</div>
+          <div class="shop-desc">Pato Lemus no te atacará hasta que le pegues por primera vez.</div>
+          <button class="btn-n64 shop-buy-btn" data-potion="robot" data-cost="10">🪙 10 MONEDAS</button>
+        </div>
+      </div>
+      <div id="shop-feedback" class="shop-feedback">Elige tus pociones antes de continuar.</div>
+      <button class="btn-n64" id="btn-shop-continue" style="background: #27ae60; border-color: #2ecc71; margin-top: 12px;">▶️ CONTINUAR AL SIGUIENTE NIVEL</button>
+    </div>
+  </div>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

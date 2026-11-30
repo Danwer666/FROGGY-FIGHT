@@ -263,7 +263,7 @@ export class Level3 {
     }
 
     // Actualizar basura lanzada hacia el helicóptero
-    this.updateThrownTrash(dt);
+    this.updateThrownTrash(dt, frog);
 
     // Actualizar helicóptero de Pato Lemus y sus bombas
     this.updateBoss(dt, frog);
@@ -271,6 +271,9 @@ export class Level3 {
 
     // Verificar caída al agua tóxica alrededor de la arena
     if (frog && frog.invulnerableTimer <= 0 && frog.position.y < 0.05) {
+      if (frog.consumeWaterBounce && frog.consumeWaterBounce()) {
+        return;
+      }
       audio.playWaterSplash();
       if (this.particles) this.particles.spawnWaterSplash(frog.position, 20);
       frog.takeHit(null, 1);
@@ -323,7 +326,7 @@ export class Level3 {
     item.mesh.visible = false;
   }
 
-  updateThrownTrash(dt) {
+  updateThrownTrash(dt, frog = null) {
     for (let i = this.thrownTrash.length - 1; i >= 0; i--) {
       const proj = this.thrownTrash[i];
       proj.life -= dt;
@@ -335,7 +338,7 @@ export class Level3 {
         const dist = dir.length();
 
         if (dist < 2.6 && this.bossState === 'flying') {
-          this.damageBoss();
+          this.damageBoss(frog);
           this.group.remove(proj.mesh);
           this.thrownTrash.splice(i, 1);
           continue;
@@ -364,7 +367,10 @@ export class Level3 {
     }
   }
 
-  damageBoss() {
+  damageBoss(frog = null) {
+    if (frog && frog.hasRobotDisguise && frog.breakRobotDisguise) {
+      frog.breakRobotDisguise();
+    }
     this.bossHp = Math.max(0, this.bossHp - 1);
     audio.playBossHit();
     audio.playBossAlarm();
@@ -451,9 +457,9 @@ export class Level3 {
       this.helicopter.mesh.lookAt(frog.position.x, this.bossPos.y - 1.5, frog.position.z);
     }
 
-    // Lanzar bombas tóxicas periódicamente
+    // Lanzar bombas tóxicas periódicamente (si Frogbert lleva disfraz de robot, Pato Lemus no lo ataca hasta recibir el primer golpe)
     this.attackTimer -= dt * speedScale;
-    if (this.attackTimer <= 0 && frog && this.bossState === 'flying') {
+    if (this.attackTimer <= 0 && frog && this.bossState === 'flying' && !frog.hasRobotDisguise) {
       this.attackTimer = 2.4;
       this.dropBomb(frog.position);
     }

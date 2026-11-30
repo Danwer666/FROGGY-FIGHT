@@ -98,6 +98,13 @@ export class HUD {
 
         this.altitudeElem.textContent = `ALT: ${Math.min(height, WORLD.TRUNK_HEIGHT)}/${WORLD.TRUNK_HEIGHT}m - ${zoneName}${player.fallDamageFlash > 0 ? ` · ¡CAÍDA! −${player.lastFallDamage}` : player.fallDamageUnlocked ? " · Caídas >8m: daño" : ""}`;
       }
+      const potionTags = [];
+      if (player.highJumpTimer > 0) potionTags.push(`🦘 Salto ${Math.ceil(player.highJumpTimer)}s`);
+      if (player.hasWaterBounce) potionTags.push('💧 Agua 1x');
+      if (player.hasRobotDisguise) potionTags.push('🤖 Disfraz');
+      if (potionTags.length > 0) {
+        this.altitudeElem.textContent += ` · ${potionTags.join(' · ')}`;
+      }
     }
 
     // 3. Barra del Jefe si está activo (transform scaleX para 60fps sin reflows)
@@ -260,6 +267,7 @@ export class HUD {
     const story = this.victoryScreen.querySelector('.story-card');
     const restartBtn = document.getElementById('btn-victory-restart');
     let nextBtn = document.getElementById('btn-victory-next-level');
+    let shopBtn = document.getElementById('btn-victory-shop');
 
     if (!nextBtn) {
       nextBtn = document.createElement('button');
@@ -267,13 +275,27 @@ export class HUD {
       nextBtn.className = 'btn-n64';
       nextBtn.style.background = '#27ae60';
       nextBtn.style.borderColor = '#2ecc71';
-      nextBtn.style.marginBottom = '12px';
+      nextBtn.style.marginBottom = '10px';
       if (restartBtn && restartBtn.parentNode) {
         restartBtn.parentNode.insertBefore(nextBtn, restartBtn);
       }
     }
 
+    if (!shopBtn) {
+      shopBtn = document.createElement('button');
+      shopBtn.id = 'btn-victory-shop';
+      shopBtn.className = 'btn-n64';
+      shopBtn.style.background = '#7c3aed';
+      shopBtn.style.borderColor = '#c084fc';
+      shopBtn.style.marginBottom = '10px';
+      shopBtn.textContent = '🧪 TIENDA DEL PANTANO';
+      if (restartBtn && restartBtn.parentNode) {
+        restartBtn.parentNode.insertBefore(shopBtn, restartBtn);
+      }
+    }
+
     if (victoryLevel === 3) {
+      shopBtn.style.display = 'none';
       if (title) title.innerHTML = `¡VICTORIA TOTAL!<br><span style="font-size: 16px; color: #f1c40f;">¡DERROTASTE A PATO LEMUS!</span>`;
       if (story) story.innerHTML = `¡Increíble, Frogbert! Derribaste el helicóptero de Pato Lemus usando la misma basura de TALACORP.<br>¡El bosque, el río y todo el pantano quedan a salvo!`;
       nextBtn.textContent = '🏆 JUGAR DE NUEVO (NIVEL 1)';
@@ -289,6 +311,11 @@ export class HUD {
         };
       }
     } else if (victoryLevel === 2) {
+      shopBtn.style.display = 'inline-block';
+      shopBtn.onclick = () => {
+        this.victoryScreen.style.display = 'none';
+        if (options.onOpenShop) options.onOpenShop();
+      };
       if (title) title.innerHTML = `¡NIVEL 2 COMPLETADO!<br><span style="font-size: 16px; color: #f1c40f;">¡HAS CRUZADO EL RÍO CONTAMINADO!</span>`;
       if (story) story.innerHTML = `¡Extraordinario, Frogbert! Llegaste al Santuario al final del río, pero Pato Lemus sobrevuela la desembocadura en su helicóptero.<br><strong>¡Agarra basura del río y lánzasela para derribarlo!</strong>`;
       nextBtn.textContent = '🚁 CONTINUAR AL NIVEL 3 (PATO LEMUS)';
@@ -304,6 +331,11 @@ export class HUD {
         };
       }
     } else {
+      shopBtn.style.display = 'inline-block';
+      shopBtn.onclick = () => {
+        this.victoryScreen.style.display = 'none';
+        if (options.onOpenShop) options.onOpenShop();
+      };
       if (title) title.innerHTML = `¡NIVEL 1 COMPLETADO!<br><span style="font-size: 16px; color: #f1c40f;">EL EXTERMINADOR HA CAÍDO</span>`;
       if (story) story.innerHTML = `¡Gran trabajo, Frogbert! Talabot Titán ha caído al vacío, pero TALACORP ha bloqueado el cauce del río con troncos.<br><strong>¡Avanza río abajo saltando de tronco en tronco hasta llegar al final del río!</strong>`;
       nextBtn.textContent = '🌊 CONTINUAR AL NIVEL 2 (EL RÍO)';
