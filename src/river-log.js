@@ -54,9 +54,12 @@ export class RiverLog {
       return;
     }
 
+    const barkColors = this.type === 'sinking'
+      ? [0x5a422d, 0x4b3624, 0x674c35]
+      : [0x7a5230, 0x684426, 0x8a5e38];
     const barkMat = new THREE.MeshLambertMaterial({
       map: Textures.createTreeBark(),
-      color: this.type === 'sinking' ? 0x5a422d : 0x7a5230,
+      color: barkColors[Math.floor(Math.random() * barkColors.length)],
       flatShading: true
     });
 
@@ -71,13 +74,38 @@ export class RiverLog {
       flatShading: true
     });
 
-    // 1. Tronco cilíndrico horizontal (orientado a lo largo del eje X)
-    const radius = this.diameter * 0.5;
-    const logGeo = new THREE.CylinderGeometry(radius * 0.95, radius, this.width, 10);
+    // 1. Tronco cilíndrico horizontal con deformación orgánica irregular
+    const radius = this.diameter * (0.47 + Math.random() * 0.08);
+    const logGeo = new THREE.CylinderGeometry(radius * (0.86 + Math.random() * 0.14), radius * (0.94 + Math.random() * 0.12), this.width, 10, 4);
     logGeo.rotateZ(Math.PI / 2); // Orientar horizontalmente
+    const posAttr = logGeo.attributes.position;
+    const seed = Math.random() * 10;
+    for (let i = 0; i < posAttr.count; i++) {
+      const vx = posAttr.getX(i);
+      const vy = posAttr.getY(i);
+      const vz = posAttr.getZ(i);
+      const bump = 1 + Math.sin(vx * 1.4 + seed) * 0.07 + Math.cos(vy * 3.0 + vz * 2.5 + seed) * 0.05;
+      posAttr.setXYZ(i, vx, vy * bump, vz * bump);
+    }
+    logGeo.computeVertexNormals();
 
     this.bodyMesh = new THREE.Mesh(logGeo, barkMat);
     this.mesh.add(this.bodyMesh);
+
+    // Tocones de ramas rotas para variar la silueta de cada tronco
+    const stubCount = 1 + Math.floor(Math.random() * 2);
+    for (let s = 0; s < stubCount; s++) {
+      const stub = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.17, 0.55 + Math.random() * 0.35, 6),
+        barkMat
+      );
+      const sx = (Math.random() - 0.5) * this.width * 0.65;
+      const side = Math.random() < 0.5 ? 1 : -1;
+      stub.position.set(sx, radius * 0.35, side * radius * 0.88);
+      stub.rotation.x = side * (0.7 + Math.random() * 0.4);
+      stub.rotation.z = (Math.random() - 0.5) * 0.5;
+      this.mesh.add(stub);
+    }
 
     // 2. Tapas de anillos de madera en ambos extremos
     [-this.width / 2, this.width / 2].forEach(x => {
@@ -129,25 +157,48 @@ export class RiverLog {
   buildLilypadModel() {
     const padMat = new THREE.MeshLambertMaterial({
       color: 0x22c55e,
+      flatShading: true,
+      side: THREE.DoubleSide
+    });
+    const veinMat = new THREE.MeshLambertMaterial({
+      color: 0x15803d,
       flatShading: true
     });
     const radius = this.width * 0.5;
 
-    // Gran hoja de loto circular con una pequeña muesca
-    const padGeo = new THREE.CylinderGeometry(radius, radius * 0.95, 0.16, 16);
+    // Gran hoja de nenúfar con muesca clásica en V (totalmente segura, sin daño)
+    const padGeo = new THREE.CylinderGeometry(radius, radius * 0.95, 0.16, 18, 1, false, 0.35, Math.PI * 1.82);
     this.bodyMesh = new THREE.Mesh(padGeo, padMat);
     this.mesh.add(this.bodyMesh);
 
-    // Flor de loto decorativa en el borde
-    const flowerMat = new THREE.MeshLambertMaterial({ color: 0xf472b6, flatShading: true });
-    const petalGeo = new THREE.ConeGeometry(0.24, 0.45, 5);
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 3) {
-      const petal = new THREE.Mesh(petalGeo, flowerMat);
-      petal.position.set(Math.cos(a) * 0.35, 0.22, Math.sin(a) * 0.35);
-      petal.rotation.z = Math.cos(a) * 0.4;
-      petal.rotation.x = -Math.sin(a) * 0.4;
-      this.mesh.add(petal);
+    // Nervaduras suaves sobre la hoja
+    for (let i = 0; i < 6; i++) {
+      const a = 0.65 + (i / 5) * (Math.PI * 1.45);
+      const vein = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.78, 0.03, 0.08), veinMat);
+      vein.position.set(Math.cos(a) * radius * 0.42, 0.09, Math.sin(a) * radius * 0.42);
+      vein.rotation.y = -a;
+      this.mesh.add(vein);
     }
+
+    // Flor de loto redondeada (pétalos suaves, sin forma de picos)
+    const flowerGroup = new THREE.Group();
+    flowerGroup.position.set(radius * 0.32, 0.14, -radius * 0.22);
+    const petalMat = new THREE.MeshLambertMaterial({ color: 0xf472b6, flatShading: true });
+    const innerPetalMat = new THREE.MeshLambertMaterial({ color: 0xfbcfe8, flatShading: true });
+    const centerMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5), i % 2 === 0 ? petalMat : innerPetalMat);
+      petal.scale.set(1.25, 0.42, 0.8);
+      petal.position.set(Math.cos(a) * 0.26, 0.04, Math.sin(a) * 0.26);
+      petal.rotation.y = -a;
+      flowerGroup.add(petal);
+    }
+    const stamen = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 5), centerMat);
+    stamen.position.y = 0.09;
+    flowerGroup.add(stamen);
+    this.mesh.add(flowerGroup);
   }
 
   getBounds() {

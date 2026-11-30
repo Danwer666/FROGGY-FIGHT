@@ -6,7 +6,7 @@ export class Coin {
     this.basePos = position.clone();
     this.alive = true;
     this.time = Math.random() * Math.PI * 2;
-    this.pickupRadius = 1.35;
+    this.pickupRadius = 2.2;
 
     // Grupo visual de la moneda
     this.mesh = new THREE.Group();

@@ -7,6 +7,7 @@ import { Textures } from './textures.js';
 import { audio } from './audio.js';
 import { TalacorpHelicopter } from './helicopter.js';
 import { createPatoLemusModel } from './pato-lemus-model.js';
+import { createLemusBanner } from './banner.js';
 
 export const RIVER_CONFIG = Object.freeze({
   START_Z: 10,
@@ -82,6 +83,7 @@ export class RiverLevel {
     this.waterFoam = null;
     this.waterTime = 0;
     this.floatingProps = [];
+    this.fireflies = [];
     this.isGoalReached = false;
     this.onVictoryCallback = null;
 
@@ -330,6 +332,48 @@ export class RiverLevel {
         reed.rotation.z = side * 0.12;
         this.group.add(reed);
       }
+    }
+
+    // 5. Banderas de Pato Lemus / TALACORP a lo largo del río y las orillas
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x78350f, flatShading: true });
+    const bannerSpots = [
+      { x: -10.5, y: 3.2, z: 10, rotY: 0.4 },
+      { x: 10.5, y: 3.2, z: 10, rotY: -0.4 },
+      { x: -11.5, y: 3.5, z: -34, rotY: 0.7 },
+      { x: 11.5, y: 3.5, z: -50, rotY: -0.7 },
+      { x: -5.2, y: 3.0, z: -68, rotY: 0.3 },
+      { x: 11.5, y: 3.5, z: -112, rotY: -0.7 },
+      { x: 5.4, y: 3.0, z: -148, rotY: -0.3 },
+      { x: -11.5, y: 3.5, z: -178, rotY: 0.7 },
+      { x: -11.5, y: 3.8, z: -222, rotY: 0.4 },
+      { x: 11.5, y: 3.8, z: -222, rotY: -0.4 }
+    ];
+    bannerSpots.forEach((spot, idx) => {
+      const stand = new THREE.Group();
+      stand.position.set(spot.x, spot.y - 0.6, spot.z);
+      stand.rotation.y = spot.rotY;
+
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 4.6, 6), poleMat);
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.85, 6), poleMat);
+      crossbar.rotation.z = Math.PI / 2;
+      crossbar.position.set(0.85, 2.15, 0);
+
+      // Colgar el estandarte a un costado del poste para que el palo no tape la cara
+      const banner = createLemusBanner(1.6, 2.8, { dirty: idx % 2 === 1 });
+      banner.position.set(0.95, 0.75, 0);
+      stand.add(post, crossbar, banner);
+      this.group.add(stand);
+    });
+
+    // 6. Luciérnagas brillantes flotando para dar más vida al río
+    const fireflyMat = new THREE.MeshBasicMaterial({ color: 0xd9f99d });
+    const fireflyGeo = new THREE.SphereGeometry(0.11, 5, 4);
+    for (let i = 0; i < 36; i++) {
+      const f = new THREE.Mesh(fireflyGeo, fireflyMat);
+      const base = new THREE.Vector3((Math.random() - 0.5) * 24, 1.8 + Math.random() * 3.5, 10 - Math.random() * 235);
+      f.position.copy(base);
+      this.group.add(f);
+      this.fireflies.push({ mesh: f, base, phase: i * 0.9 });
     }
   }
 
@@ -641,7 +685,17 @@ export class RiverLevel {
     ];
 
     coinZs.forEach(z => {
-      const coin = new Coin(this.group, new THREE.Vector3((Math.sin(z * 0.3) * 3), 1.2, z));
+      const cx = Math.sin(z * 0.3) * 3;
+      let coinY = 1.75;
+      // Ajustar altura exacta sobre cualquier plataforma fija (orilla, islotes o meta) para que nunca quede enterrada
+      for (const p of this.platforms) {
+        if (p.supportsFoot && !p.supportsFoot({ x: cx, z }, 0.5)) continue;
+        const box = p.getBounds ? p.getBounds() : null;
+        if (box && cx >= box.min.x - 0.5 && cx <= box.max.x + 0.5 && z >= box.min.z - 0.5 && z <= box.max.z + 0.5) {
+          coinY = Math.max(coinY, box.max.y + 0.9);
+        }
+      }
+      const coin = new Coin(this.group, new THREE.Vector3(cx, coinY, z));
       this.coins.push(coin);
     });
   }
@@ -681,6 +735,11 @@ export class RiverLevel {
       const item = this.floatingProps[i];
       item.mesh.position.y = item.baseY + Math.sin(this.waterTime * 2.4 + item.phase) * item.bobAmp;
       item.mesh.rotation.z += Math.sin(this.waterTime * 1.8 + item.phase) * item.rotAmp * dt;
+    }
+    for (let i = 0; i < this.fireflies.length; i++) {
+      const ff = this.fireflies[i];
+      ff.mesh.position.y = ff.base.y + Math.sin(this.waterTime * 2.2 + ff.phase) * 0.55;
+      ff.mesh.position.x = ff.base.x + Math.cos(this.waterTime * 1.4 + ff.phase) * 0.8;
     }
 
     // 2. Helicóptero de Pato Lemus en la meta

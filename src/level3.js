@@ -3,6 +3,7 @@ import { TalacorpHelicopter } from './helicopter.js';
 import { createPatoLemusModel } from './pato-lemus-model.js';
 import { SwampFly } from './bugs.js';
 import { audio } from './audio.js';
+import { createLemusBanner } from './banner.js';
 
 export class Level3 {
   constructor(scene, particles = null) {
@@ -131,6 +132,38 @@ export class Level3 {
       barrel.position.set(Math.cos(ang) * dist, 0.0, Math.sin(ang) * dist);
       barrel.rotation.set(0.4, ang, 0.3);
       this.group.add(barrel);
+    }
+
+    // Banderas de Pato Lemus alrededor de la arena y luciérnagas ambientales
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x78350f, flatShading: true });
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2 + 0.25;
+      const bx = Math.cos(ang) * 14.3;
+      const bz = Math.sin(ang) * 14.3;
+      const stand = new THREE.Group();
+      stand.position.set(bx, 2.8, bz);
+      stand.rotation.y = -ang + Math.PI / 2;
+
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 4.4, 6), poleMat);
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.75, 6), poleMat);
+      crossbar.rotation.z = Math.PI / 2;
+      crossbar.position.set(0.8, 2.05, 0);
+
+      const banner = createLemusBanner(1.5, 2.7, { dirty: i % 2 === 1 });
+      banner.position.set(0.9, 0.7, 0);
+      stand.add(post, crossbar, banner);
+      this.group.add(stand);
+    }
+
+    this.fireflies = [];
+    const ffMat = new THREE.MeshBasicMaterial({ color: 0xd9f99d });
+    const ffGeo = new THREE.SphereGeometry(0.11, 5, 4);
+    for (let i = 0; i < 20; i++) {
+      const ff = new THREE.Mesh(ffGeo, ffMat);
+      const base = new THREE.Vector3((Math.random() - 0.5) * 24, 2.0 + Math.random() * 4.5, (Math.random() - 0.5) * 24);
+      ff.position.copy(base);
+      this.group.add(ff);
+      this.fireflies.push({ mesh: ff, base, phase: i * 1.1 });
     }
   }
 
@@ -283,9 +316,15 @@ export class Level3 {
     this.time += dt;
     if (camera) this.camera = camera;
 
-    // Actualizar moscas
+    // Actualizar moscas y luciérnagas
     for (const bug of this.bugs) {
       if (bug.update) bug.update(dt);
+    }
+    if (this.fireflies) {
+      for (const ff of this.fireflies) {
+        ff.mesh.position.y = ff.base.y + Math.sin(this.time * 2.2 + ff.phase) * 0.5;
+        ff.mesh.position.x = ff.base.x + Math.cos(this.time * 1.5 + ff.phase) * 0.7;
+      }
     }
 
     // Reaparición y animación de la basura en la arena
