@@ -75,6 +75,7 @@ export class Player {
     this.highJumpTimer = 0;
     this.hasWaterBounce = false;
     this.hasRobotDisguise = false;
+    this.spinThrowTimer = 0;
     this.frogMat = null;
     this.bellyMat = null;
     this.robotGear = null;
@@ -233,17 +234,26 @@ export class Player {
 
     this.modelContainer.add(this.backpack);
 
-    // 7. Disfraz de Robot (antena + visor metálico, oculto por defecto)
+    // 7. Disfraz de Robot completo (casco, pechera, hombreras, antena y visor para camuflarse)
     this.robotGear = new THREE.Group();
     const metalMat = new THREE.MeshLambertMaterial({ color: 0x64748b, flatShading: true });
+    const armorMat = new THREE.MeshLambertMaterial({ color: 0x475569, flatShading: true });
     const visorMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-    const antennaPole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.55, 6), metalMat);
-    antennaPole.position.set(0, 1.1, 0);
-    const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 6), visorMat);
-    antennaTip.position.set(0, 1.4, 0);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 0.14), visorMat);
-    visor.position.set(0, 0.58, 0.58);
-    this.robotGear.add(antennaPole, antennaTip, visor);
+    const helmet = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 0.42, 8), armorMat);
+    helmet.position.set(0, 0.82, 0.08);
+    const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.72, 1.05), metalMat);
+    chestPlate.position.set(0, 0.05, 0.05);
+    const shoulderL = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.34), armorMat);
+    shoulderL.position.set(-0.68, 0.28, 0.05);
+    const shoulderR = shoulderL.clone();
+    shoulderR.position.x = 0.68;
+    const antennaPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.65, 6), metalMat);
+    antennaPole.position.set(0, 1.32, 0.06);
+    const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), visorMat);
+    antennaTip.position.set(0, 1.68, 0.06);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.2, 0.22), visorMat);
+    visor.position.set(0, 0.58, 0.62);
+    this.robotGear.add(helmet, chestPlate, shoulderL, shoulderR, antennaPole, antennaTip, visor);
     this.robotGear.visible = false;
     this.modelContainer.add(this.robotGear);
   }
@@ -472,6 +482,13 @@ export class Player {
     this.handleCollisions(dt, platforms, camera);
     this.mesh.position.copy(this.position);
     this.updateAnimation(dt, input, boss);
+    if (this.spinThrowTimer > 0) {
+      this.spinThrowTimer = Math.max(0, this.spinThrowTimer - dt);
+      const spinProgress = 1 - this.spinThrowTimer / 0.28;
+      this.modelContainer.rotation.y = spinProgress * Math.PI * 2;
+    } else if (!this.isSwingingBoss) {
+      this.modelContainer.rotation.y = 0;
+    }
     this.updateShadow(platforms);
 
     if (this.oneUpSprite) {
@@ -1040,12 +1057,16 @@ export class Player {
     this.syncPotionVisuals();
   }
 
+  triggerSpinThrow() {
+    this.spinThrowTimer = 0.28;
+  }
+
   syncPotionVisuals() {
     if (!this.frogMat || !this.bellyMat) return;
     if (this.robotGear) this.robotGear.visible = this.hasRobotDisguise;
     if (this.hasRobotDisguise) {
       this.frogMat.color.setHex(0x94a3b8);
-      this.bellyMat.color.setHex(0x64748b);
+      this.bellyMat.color.setHex(0x475569);
     } else if (this.hasWaterBounce) {
       this.frogMat.color.setHex(0x38bdf8);
       this.bellyMat.color.setHex(0xbae6fd);

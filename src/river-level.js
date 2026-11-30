@@ -5,6 +5,8 @@ import { Coin } from './coin.js';
 import { NPC } from './npc.js';
 import { Textures } from './textures.js';
 import { audio } from './audio.js';
+import { TalacorpHelicopter } from './helicopter.js';
+import { createPatoLemusModel } from './pato-lemus-model.js';
 
 export const RIVER_CONFIG = Object.freeze({
   START_Z: 10,
@@ -559,75 +561,54 @@ export class RiverLevel {
     });
   }
 
-  // 7. Santuario Final (Meta del Río)
+  // 7. Desembocadura / Campo de Batalla del Nivel 3 (Meta del Río con Pato Lemus y su Helicóptero)
   buildGoalSanctuary() {
     const goalZ = RIVER_CONFIG.FINISH_Z;
 
-    // Gran terraza ceremonial de piedra sagrada
-    const templeGeo = new THREE.BoxGeometry(26, 2.8, 22);
-    const templeMat = new THREE.MeshLambertMaterial({
-      color: 0x475569,
-      flatShading: true
-    });
-    const temple = new THREE.Mesh(templeGeo, templeMat);
+    // Arena octagonal igual al campo de batalla del Nivel 3
+    const arenaRadius = 15.5;
+    const rimMat = new THREE.MeshLambertMaterial({ color: 0x5c4732, flatShading: true });
+    const arenaMat = new THREE.MeshLambertMaterial({ color: 0x3b4d3b, flatShading: true });
+
+    const temple = new THREE.Mesh(new THREE.CylinderGeometry(arenaRadius, arenaRadius + 1.4, 2.4, 16), rimMat);
     temple.position.set(0, 0.7, goalZ);
     this.group.add(temple);
 
-    const templeBox = new THREE.Box3(
-      new THREE.Vector3(-13, -1, goalZ - 11),
-      new THREE.Vector3(13, 2.1, goalZ + 11)
+    const arenaTop = new THREE.Mesh(new THREE.CylinderGeometry(arenaRadius - 0.3, arenaRadius - 0.3, 0.4, 16), arenaMat);
+    arenaTop.position.set(0, 1.9, goalZ);
+    this.group.add(arenaTop);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(4.2, 4.7, 24),
+      new THREE.MeshBasicMaterial({ color: 0xd97706 })
     );
-    this.platforms.push({ mesh: temple, getBounds: () => templeBox });
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 2.12, goalZ);
+    this.group.add(ring);
 
-    // Pilares dorados del templo
-    [-8, 8].forEach(x => {
-      [-6, 6].forEach(zOffset => {
-        const pillarGeo = new THREE.CylinderGeometry(0.65, 0.8, 6.0, 8);
-        const pillarMat = new THREE.MeshLambertMaterial({ color: 0xd97706, flatShading: true });
-        const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-        pillar.position.set(x, 4.5, goalZ + zOffset);
-        this.group.add(pillar);
-
-        // Antorcha en la cima
-        const torch = new THREE.PointLight(0xffa500, 2.2, 12);
-        torch.position.set(x, 7.6, goalZ + zOffset);
-        this.group.add(torch);
-      });
+    const templeBox = new THREE.Box3(
+      new THREE.Vector3(-arenaRadius, -1, goalZ - arenaRadius),
+      new THREE.Vector3(arenaRadius, 2.1, goalZ + arenaRadius)
+    );
+    this.platforms.push({
+      mesh: temple,
+      getBounds: () => templeBox,
+      supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x, pos.z - goalZ) <= arenaRadius + r * 0.45
     });
 
-    // Pedestal del LOTO DORADO (Meta)
-    const altarGeo = new THREE.CylinderGeometry(2.4, 2.8, 0.8, 16);
-    const altarMat = new THREE.MeshLambertMaterial({ color: 0xf59e0b, flatShading: true });
-    const altar = new THREE.Mesh(altarGeo, altarMat);
-    altar.position.set(0, 2.4, goalZ);
-    this.group.add(altar);
+    // Pato Lemus esperando abajo de su helicóptero en la meta
+    const pato = createPatoLemusModel();
+    this.goalPato = pato.mesh;
+    this.goalPato.scale.setScalar(0.68);
+    this.goalPato.position.set(0, 2.1, goalZ - 3.5);
+    this.group.add(this.goalPato);
 
-    const altarBox = new THREE.Box3(
-      new THREE.Vector3(-2.6, 1.8, goalZ - 2.6),
-      new THREE.Vector3(2.6, 2.9, goalZ + 2.6)
-    );
-    this.platforms.push({ mesh: altar, getBounds: () => altarBox });
+    this.goalHelicopter = new TalacorpHelicopter(this.group);
+    this.goalHelicopter.mesh.visible = true;
+    this.goalHelicopter.mesh.position.set(0, 8.2, goalZ - 5.5);
 
-    // El Loto Dorado flotante y giratorio
-    this.goldenLotus = new THREE.Group();
-    this.goldenLotus.position.set(0, 3.6, goalZ);
-    this.group.add(this.goldenLotus);
-
-    const goldMat = new THREE.MeshBasicMaterial({ color: 0xffd700 });
-    const core = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7, 0), goldMat);
-    this.goldenLotus.add(core);
-
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const petal = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.2, 5), goldMat);
-      petal.position.set(Math.cos(a) * 0.8, 0, Math.sin(a) * 0.8);
-      petal.rotation.z = Math.cos(a) * 0.6;
-      petal.rotation.x = -Math.sin(a) * 0.6;
-      this.goldenLotus.add(petal);
-    }
-
-    const goalLight = new THREE.PointLight(0xffd700, 3.5, 18);
-    goalLight.position.set(0, 4.2, goalZ);
+    const goalLight = new THREE.PointLight(0xfacc15, 3.0, 20);
+    goalLight.position.set(0, 5.5, goalZ - 3.0);
     this.group.add(goalLight);
   }
 
@@ -702,10 +683,11 @@ export class RiverLevel {
       item.mesh.rotation.z += Math.sin(this.waterTime * 1.8 + item.phase) * item.rotAmp * dt;
     }
 
-    // 2. Giro del Loto Dorado
-    if (this.goldenLotus) {
-      this.goldenLotus.rotation.y += dt * 1.8;
-      this.goldenLotus.position.y = 3.6 + Math.sin(this.waterTime * 3) * 0.25;
+    // 2. Helicóptero de Pato Lemus en la meta
+    if (this.goalHelicopter) {
+      if (this.goalHelicopter.mainRotor) this.goalHelicopter.mainRotor.rotation.y += 24 * dt;
+      if (this.goalHelicopter.tailRotor) this.goalHelicopter.tailRotor.rotation.x += 28 * dt;
+      this.goalHelicopter.mesh.position.y = 8.2 + Math.sin(this.waterTime * 2.2) * 0.3;
     }
 
     // 3. Actualizar troncos
@@ -743,8 +725,8 @@ export class RiverLevel {
       }
     });
 
-    // 9. Comprobar Llegada a la Meta (El final del río)
-    if (!this.isGoalReached && frog.position.z <= -218 && frog.isGrounded && Math.abs(frog.position.x) <= 8) {
+    // 9. Comprobar Llegada a la Meta (al acercarse al centro frente a Pato Lemus)
+    if (!this.isGoalReached && frog.position.z <= -224 && frog.isGrounded && Math.abs(frog.position.x) <= 8) {
       this.isGoalReached = true;
       if (this.onVictoryCallback) {
         this.onVictoryCallback();

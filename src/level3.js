@@ -17,10 +17,14 @@ export class Level3 {
     this.bugs = [];
     this.coins = [];
     this.trashItems = [];
+    this.miniRobots = [];
     this.thrownTrash = [];
     this.bossBombs = [];
 
     this.heldTrash = null;
+    this.pendingThrowTimer = 0;
+    this.tongueGrabTimer = 0;
+    this.tongueGrabTarget = new THREE.Vector3();
     this.time = 0;
     this.isVictory = false;
     this.onVictoryCallback = null;
@@ -28,7 +32,8 @@ export class Level3 {
     // Estado del jefe aéreo (Pato Lemus en Helicóptero)
     this.bossHp = 5;
     this.bossMaxHp = 5;
-    this.bossState = 'flying'; // 'flying' | 'hurt' | 'crashing' | 'defeated'
+    this.bossState = 'intro'; // 'intro' | 'flying' | 'hurt' | 'crashing' | 'defeated'
+    this.introTimer = 2.4;
     this.bossAngle = 0;
     this.bossTimer = 0;
     this.attackTimer = 2.6;
@@ -36,11 +41,12 @@ export class Level3 {
     this.crashTimer = 0;
     this.bladeSoundTimer = 0;
     this.camera = null;
-    this.bossPos = new THREE.Vector3(0, 9.5, -10);
+    this.bossPos = new THREE.Vector3(0, 7.8, -5.5);
 
     this.buildArena();
     this.buildBossHelicopter();
     this.spawnTrash(6);
+    this.spawnMiniRobots();
     this.spawnFlies();
   }
 
@@ -135,12 +141,76 @@ export class Level3 {
     this.helicopter.rotorSpeed = 28;
     this.helicopter.mesh.position.copy(this.bossPos);
 
-    // Pato Lemus pilotando / asomado en la cabina del helicóptero
+    // Pato Lemus pilotando / asomado en la cabina del helicóptero (oculto durante la intro de abordaje)
     const patoModel = createPatoLemusModel();
     this.patoPilot = patoModel.mesh;
     this.patoPilot.scale.setScalar(0.55);
     this.patoPilot.position.set(0, 0.85, 0.65);
+    this.patoPilot.visible = false;
     this.helicopter.mesh.add(this.patoPilot);
+
+    // Pato Lemus abajo del helicóptero para la animación inicial de subida
+    const patoGroundModel = createPatoLemusModel();
+    this.patoGround = patoGroundModel.mesh;
+    this.patoGround.scale.setScalar(0.68);
+    this.patoGround.position.set(0, 1.05, -3.5);
+    this.group.add(this.patoGround);
+  }
+
+  createMiniRobotMesh() {
+    const group = new THREE.Group();
+    const metalMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8, flatShading: true });
+    const armorMat = new THREE.MeshLambertMaterial({ color: 0x475569, flatShading: true });
+    const visorMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 0.95), metalMat);
+    body.position.y = 0.65;
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.6, 0.42, 8), armorMat);
+    head.position.set(0, 1.25, 0.04);
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.18, 0.18), visorMat);
+    visor.position.set(0, 1.24, 0.48);
+
+    // Misma antena roja que el disfraz de Frogbert
+    const antennaPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.65, 6), metalMat);
+    antennaPole.position.set(0, 1.72, 0.04);
+    const antennaTip = new THREE.Mesh(new THREE.SphereGeometry(0.11, 6, 6), visorMat);
+    antennaTip.position.set(0, 2.08, 0.04);
+
+    [-0.58, 0.58].forEach(x => {
+      const shoulder = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.34), armorMat);
+      shoulder.position.set(x, 0.9, 0.04);
+      group.add(shoulder);
+    });
+    [-0.3, 0.3].forEach(x => {
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.25, 0.45), armorMat);
+      foot.position.set(x, 0.12, 0.05);
+      group.add(foot);
+    });
+
+    group.add(body, head, visor, antennaPole, antennaTip);
+    return group;
+  }
+
+  spawnMiniRobots() {
+    const spawns = [
+      new THREE.Vector3(-7.5, 1.05, -4.5),
+      new THREE.Vector3(7.5, 1.05, -4.5),
+      new THREE.Vector3(0, 1.05, -9.5)
+    ];
+    spawns.forEach((pos, idx) => {
+      const mesh = this.createMiniRobotMesh();
+      mesh.position.copy(pos);
+      this.group.add(mesh);
+      this.miniRobots.push({
+        mesh,
+        spawn: pos.clone(),
+        position: pos.clone(),
+        active: true,
+        respawnTimer: 0,
+        isRobot: true,
+        phase: idx * 2.1
+      });
+    });
   }
 
   createTrashMesh(variant) {
@@ -231,21 +301,44 @@ export class Level3 {
       }
     }
 
-    // Si Frogbert sostiene basura, mantenerla sobre su cabeza
+    // Si Frogbert sostiene basura o un mini-robot, mantenerlo sobre su cabeza
     if (this.heldTrash && frog) {
       this.heldTrash.mesh.visible = true;
       this.heldTrash.mesh.position.set(frog.position.x, frog.position.y + 1.45, frog.position.z);
-      this.heldTrash.mesh.rotation.y += dt * 4;
+      this.heldTrash.mesh.rotation.y += dt * (this.pendingThrowTimer > 0 ? 18 : 4);
     }
 
-    // Interacción con basura: agarrar o lanzar al helicóptero con Clic / E / Enter
-    if (frog && input && input.keys.tonguePressed && this.bossState !== 'crashing' && this.bossState !== 'defeated') {
+    // Animación breve de lengua al agarrar objeto
+    if (this.tongueGrabTimer > 0 && frog && frog.tongueMesh) {
+      this.tongueGrabTimer = Math.max(0, this.tongueGrabTimer - dt);
+      frog.updateTongueMesh(frog.position, this.tongueGrabTarget, this.tongueGrabTimer > 0.04 ? 1.0 : 0.4);
+      if (this.tongueGrabTimer <= 0 && frog.tongueState === 'idle') {
+        frog.tongueMesh.visible = false;
+      }
+    }
+
+    // Esperar que termine la vuelta 360° de impulso antes de soltar el objeto
+    if (this.pendingThrowTimer > 0 && frog) {
+      this.pendingThrowTimer = Math.max(0, this.pendingThrowTimer - dt);
+      if (this.pendingThrowTimer <= 0 && this.heldTrash) {
+        this.launchHeldItem(frog);
+      }
+    }
+
+    // Actualizar mini-robots (patrullan o persiguen si Frogbert no lleva disfraz)
+    this.updateMiniRobots(dt, frog);
+
+    // Interacción con basura o mini-robots: agarrar con la lengua o lanzar dando una vuelta
+    if (frog && input && input.keys.tonguePressed && this.bossState !== 'intro' && this.bossState !== 'crashing' && this.bossState !== 'defeated' && this.pendingThrowTimer <= 0) {
       if (this.heldTrash) {
-        this.throwHeldTrash(frog);
+        this.pendingThrowTimer = 0.26;
+        frog.triggerSpinThrow();
+        audio.playSpinWhoosh(1.1);
       } else {
         let nearest = null;
-        let bestDist = 4.2;
-        for (const item of this.trashItems) {
+        let bestDist = 7.5;
+        const candidates = [...this.trashItems, ...this.miniRobots];
+        for (const item of candidates) {
           if (!item.active) continue;
           const d = frog.position.distanceTo(item.position);
           if (d < bestDist) {
@@ -255,8 +348,10 @@ export class Level3 {
         }
         if (nearest) {
           nearest.active = false;
-          nearest.respawnTimer = 6.0;
+          nearest.respawnTimer = nearest.isRobot ? 8.5 : 6.0;
           this.heldTrash = nearest;
+          this.tongueGrabTimer = 0.16;
+          this.tongueGrabTarget.copy(nearest.position);
           audio.playTongueShoot();
         }
       }
@@ -287,25 +382,68 @@ export class Level3 {
     if (hud && hud.interactBtn && hud.interactPrompt) {
       if (this.heldTrash) {
         hud.interactBtn.style.display = 'flex';
-        hud.interactPrompt.textContent = '🗑️ [CLIC / E] ¡Lanzar basura al helicóptero!';
-      } else if (frog) {
-        const nearTrash = this.trashItems.some(t => t.active && frog.position.distanceTo(t.position) < 4.2);
-        if (nearTrash) {
+        hud.interactPrompt.textContent = '🗑️ [CLIC / E] ¡Lanzar al helicóptero!';
+      } else if (frog && this.bossState !== 'intro') {
+        const nearItem = [...this.trashItems, ...this.miniRobots].some(t => t.active && frog.position.distanceTo(t.position) < 7.5);
+        if (nearItem) {
           hud.interactBtn.style.display = 'flex';
-          hud.interactPrompt.textContent = '🗑️ [CLIC / E] Agarrar basura';
+          hud.interactPrompt.textContent = '👅 [CLIC / E] Agarrar con lengua';
         }
       }
     }
   }
 
-  throwHeldTrash(frog) {
+  updateMiniRobots(dt, frog) {
+    for (const bot of this.miniRobots) {
+      if (!bot.active) {
+        bot.respawnTimer -= dt;
+        if (bot.respawnTimer <= 0 && this.heldTrash !== bot) {
+          bot.active = true;
+          bot.position.copy(bot.spawn);
+          bot.mesh.position.copy(bot.position);
+          bot.mesh.visible = true;
+        }
+        continue;
+      }
+
+      if (this.bossState === 'intro' || this.bossState === 'crashing' || this.bossState === 'defeated') {
+        continue;
+      }
+
+      if (frog && !frog.hasRobotDisguise) {
+        // Perseguir a Frogbert si no lleva disfraz
+        const toFrog = new THREE.Vector3(frog.position.x - bot.position.x, 0, frog.position.z - bot.position.z);
+        const dist = toFrog.length();
+        if (dist > 0.1) {
+          toFrog.divideScalar(dist);
+          bot.position.addScaledVector(toFrog, 3.8 * dt);
+          bot.mesh.rotation.y = Math.atan2(toFrog.x, toFrog.z);
+        }
+        if (dist < 1.35 && frog.invulnerableTimer <= 0) {
+          frog.takeHit(toFrog, 1);
+        }
+      } else {
+        // Patrullar tranquilamente si Frogbert está camuflado con el disfraz de robot
+        const angle = this.time * 0.9 + bot.phase;
+        const tx = bot.spawn.x + Math.cos(angle) * 2.2;
+        const tz = bot.spawn.z + Math.sin(angle) * 2.2;
+        bot.mesh.rotation.y = Math.atan2(tx - bot.position.x, tz - bot.position.z);
+        bot.position.x = tx;
+        bot.position.z = tz;
+      }
+
+      bot.mesh.position.set(bot.position.x, 1.05 + Math.abs(Math.sin(this.time * 6 + bot.phase)) * 0.12, bot.position.z);
+    }
+  }
+
+  launchHeldItem(frog) {
     const item = this.heldTrash;
     this.heldTrash = null;
     audio.playThrow();
     frog.squashStretch?.set(0.8, 1.3, 0.8);
 
     const startPos = item.mesh.position.clone();
-    const projMesh = this.createTrashMesh(item.variant);
+    const projMesh = item.isRobot ? this.createMiniRobotMesh() : this.createTrashMesh(item.variant);
     projMesh.position.copy(startPos);
     this.group.add(projMesh);
 
@@ -398,6 +536,29 @@ export class Level3 {
     // Girar rotores del helicóptero
     if (this.helicopter.mainRotor) this.helicopter.mainRotor.rotation.y += 28 * dt;
     if (this.helicopter.tailRotor) this.helicopter.tailRotor.rotation.x += 34 * dt;
+
+    if (this.bossState === 'intro') {
+      this.introTimer -= dt;
+      this.helicopter.mesh.position.set(0, 7.8 + Math.sin(this.time * 2.5) * 0.25, -5.5);
+      if (this.patoGround) {
+        const elapsed = 2.4 - this.introTimer;
+        if (elapsed < 0.8) {
+          this.patoGround.position.set(0, 1.05 + Math.abs(Math.sin(elapsed * 8)) * 0.3, -3.5);
+        } else {
+          const climbT = Math.min(1, (elapsed - 0.8) / 1.6);
+          const y = THREE.MathUtils.lerp(1.05, 8.2, climbT) + Math.sin(climbT * Math.PI) * 1.4;
+          const z = THREE.MathUtils.lerp(-3.5, -5.5, climbT);
+          this.patoGround.position.set(0, y, z);
+          this.patoGround.rotation.y = climbT * Math.PI * 2;
+        }
+      }
+      if (this.introTimer <= 0) {
+        if (this.patoGround) this.patoGround.visible = false;
+        if (this.patoPilot) this.patoPilot.visible = true;
+        this.bossState = 'flying';
+      }
+      return;
+    }
 
     if (this.bossState === 'defeated') {
       this.helicopter.mesh.visible = false;
@@ -531,13 +692,30 @@ export class Level3 {
   reset() {
     this.isVictory = false;
     this.bossHp = this.bossMaxHp;
-    this.bossState = 'flying';
+    this.bossState = 'intro';
+    this.introTimer = 2.4;
     this.attackTimer = 2.4;
     this.heldTrash = null;
+    this.pendingThrowTimer = 0;
+    this.tongueGrabTimer = 0;
+    if (this.patoGround) {
+      this.patoGround.visible = true;
+      this.patoGround.position.set(0, 1.05, -3.5);
+      this.patoGround.rotation.set(0, 0, 0);
+    }
+    if (this.patoPilot) this.patoPilot.visible = false;
     if (this.helicopter) {
       this.helicopter.mesh.visible = true;
       this.helicopter.mesh.rotation.set(0, 0, 0);
+      this.helicopter.mesh.position.set(0, 7.8, -5.5);
     }
+    this.miniRobots.forEach(bot => {
+      bot.active = true;
+      bot.respawnTimer = 0;
+      bot.position.copy(bot.spawn);
+      bot.mesh.position.copy(bot.spawn);
+      bot.mesh.visible = true;
+    });
     this.bossBombs.forEach(b => this.group.remove(b.bomb, b.marker));
     this.bossBombs = [];
     this.thrownTrash.forEach(p => this.group.remove(p.mesh));

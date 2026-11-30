@@ -520,11 +520,11 @@ class Game {
       // En Nivel 2: Alternar entre la meta del río y el Nivel 1
       const nearGoal = this.player.position.z <= -200;
       if (!nearGoal) {
-        this.player.position.set(0, 2.5, -218.0);
+        this.player.position.set(0, 2.5, -211.0);
         this.player.prevPosition.copy(this.player.position);
         this.player.velocity.set(0, 0, 0);
         this.player.platformImpulse.set(0, 0, 0);
-        this.player.lastCheckpoint.set(0, 2.5, -218.0);
+        this.player.lastCheckpoint.set(0, 2.5, -211.0);
         if (warpBtn) warpBtn.textContent = '🌀 VOLVER A NIVEL 1';
       } else {
         this.switchLevel(1);
