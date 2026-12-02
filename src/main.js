@@ -705,7 +705,7 @@ class Game {
         'NIVEL 2: EL RÍO CAUDALOSO',
         [
           '¡Has llegado al Río Caudaloso! La corriente arrastra decenas de troncos y popodrilos.',
-          '¡No caigas al agua y alcanza puerca,al final del río encontraras a ese canalla!'
+          '¡No caigas al agua puerca,al final del río encontraras a ese canalla!'
         ]
       );
     } else {
