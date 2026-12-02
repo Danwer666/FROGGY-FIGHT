@@ -494,6 +494,11 @@ class Game {
 
     const startScreen = document.getElementById('start-screen');
     if (startScreen) startScreen.style.display = 'flex';
+    this.scene?.background?.setHex(0x193f3c);
+    if (this.scene?.fog) {
+      this.scene.fog.color.setHex(0x193f3c);
+      this.scene.fog.density = 0.019;
+    }
     audio.resetToMenu();
   }
 
@@ -585,6 +590,9 @@ class Game {
       this.boss.mesh.visible = false;
       this.player.hasTrunkCollision = false;
       this.tpCamera.mode = 'level3';
+      this.scene.background.setHex(0x1f0b12);
+      this.scene.fog.color.setHex(0x1f0b12);
+      this.scene.fog.density = 0.012;
 
       if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌲 CAMBIAR A NIVEL 1 (ÁRBOL)';
       if (warpBtn) warpBtn.textContent = '🌲 VOLVER A NIVEL 1';
@@ -622,6 +630,9 @@ class Game {
       this.boss.mesh.visible = false;
       this.player.hasTrunkCollision = false;
       this.tpCamera.mode = 'level2';
+      this.scene.background.setHex(0x193f3c);
+      this.scene.fog.color.setHex(0x193f3c);
+      this.scene.fog.density = 0.019;
 
       if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌲 CAMBIAR A NIVEL 1 (ÁRBOL)';
       if (warpBtn) warpBtn.textContent = '🌊 META DEL RÍO';
@@ -661,6 +672,9 @@ class Game {
       this.boss.mesh.visible = true;
       this.player.hasTrunkCollision = true;
       this.tpCamera.mode = 'orbit';
+      this.scene.background.setHex(0x193f3c);
+      this.scene.fog.color.setHex(0x193f3c);
+      this.scene.fog.density = 0.019;
 
       if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌊 CAMBIAR A NIVEL 2 (RÍO)';
       if (warpBtn) warpBtn.textContent = '🌀 PORTAL: CIMA';

@@ -113,7 +113,11 @@ export class HUD {
     if (window.__game && window.__game.currentLevel === 3 && level) {
       if (level.bossState !== 'defeated') {
         this.bossBarContainer.style.display = 'block';
-        if (bossTitle) bossTitle.textContent = 'PATO LEMUS - HELICÓPTERO TALACORP';
+        if (bossTitle) {
+          bossTitle.textContent = level.bossPhase === 2
+            ? '🔥 PATO LEMUS - ¡MODO FURIA!'
+            : 'PATO LEMUS - HELICÓPTERO TALACORP';
+        }
         const ratio = Math.max(0, level.bossHp / level.bossMaxHp);
         this.bossBarFill.style.transform = `scaleX(${ratio})`;
       } else {

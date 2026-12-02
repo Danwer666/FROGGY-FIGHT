@@ -33,19 +33,29 @@ export class Level3 {
     // Estado del jefe aéreo (Pato Lemus en Helicóptero)
     this.bossHp = 8;
     this.bossMaxHp = 8;
+    this.bossPhase = 1;
     this.bossState = 'intro'; // 'intro' | 'flying' | 'hurt' | 'crashing' | 'defeated'
     this.introTimer = 2.4;
     this.bossAngle = 0;
     this.bossTimer = 0;
     this.attackTimer = 2.6;
+    this.shockwaveTimer = 4.5;
+    this.phaseBannerTimer = 0;
     this.hurtTimer = 0;
     this.crashTimer = 0;
     this.bladeSoundTimer = 0;
     this.camera = null;
     this.bossPos = new THREE.Vector3(0, 7.8, -5.5);
+    this.shockwaves = [];
+    this.embers = [];
+    this.beacons = [];
+    this.companion = null;
+    this.companionCooldown = 4.0;
+    this.companionDistractTimer = 0;
 
     this.buildArena();
     this.buildBossHelicopter();
+    this.spawnCompanion();
     this.spawnTrash(6);
     this.spawnMiniRobots();
     this.spawnFlies();
@@ -169,6 +179,35 @@ export class Level3 {
       this.group.add(ff);
       this.fireflies.push({ mesh: ff, base, phase: i * 1.1 });
     }
+
+    // Brasas volcánicas ascendentes y balizas de peligro en el borde de la arena
+    const emberMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+    const emberGeo = new THREE.SphereGeometry(0.09, 4, 4);
+    for (let i = 0; i < 24; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 6 + Math.random() * 14;
+      const ember = new THREE.Mesh(emberGeo, emberMat);
+      const x = Math.cos(ang) * dist;
+      const z = Math.sin(ang) * dist;
+      const y = 0.5 + Math.random() * 10;
+      ember.position.set(x, y, z);
+      this.group.add(ember);
+      this.embers.push({ mesh: ember, x, z, speed: 1.8 + Math.random() * 2.4, phase: i * 0.7 });
+    }
+
+    const beaconPostMat = new THREE.MeshLambertMaterial({ color: 0x334155, flatShading: true });
+    for (let i = 0; i < 4; i++) {
+      const ang = (i * Math.PI) / 2;
+      const bx = Math.cos(ang) * 14.8;
+      const bz = Math.sin(ang) * 14.8;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 1.4, 6), beaconPostMat);
+      post.position.set(bx, 1.7, bz);
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), bulbMat);
+      bulb.position.set(bx, 2.55, bz);
+      this.group.add(post, bulb);
+      this.beacons.push({ bulb, mat: bulbMat, phase: i * 1.5 });
+    }
   }
 
   buildBossHelicopter() {
@@ -178,6 +217,23 @@ export class Level3 {
     this.helicopter.isFlying = true;
     this.helicopter.rotorSpeed = 28;
     this.helicopter.mesh.position.copy(this.bossPos);
+
+    // Reflector aéreo del helicóptero y luz dramática de jefe final
+    const spotGeo = new THREE.ConeGeometry(3.8, 9.5, 16, 1, true);
+    this.bossSpotlightMat = new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    this.bossSpotlight = new THREE.Mesh(spotGeo, this.bossSpotlightMat);
+    this.bossSpotlight.position.set(0, -5.0, 1.2);
+    this.helicopter.mesh.add(this.bossSpotlight);
+
+    this.bossLight = new THREE.PointLight(0xf97316, 2.4, 28);
+    this.bossLight.position.set(0, -1.2, 0);
+    this.helicopter.mesh.add(this.bossLight);
 
     // Pato Lemus pilotando / asomado en la cabina del helicóptero (oculto durante la intro de abordaje)
     const patoModel = createPatoLemusModel();
@@ -356,6 +412,139 @@ export class Level3 {
     }
   }
 
+  spawnCompanion() {
+    const group = new THREE.Group();
+    const skinMat = new THREE.MeshLambertMaterial({ color: 0x22d3ee, flatShading: true });
+    const bellyMat = new THREE.MeshLambertMaterial({ color: 0xfef08a, flatShading: true });
+    const bandanaMat = new THREE.MeshLambertMaterial({ color: 0xf97316, flatShading: true });
+    const eyeWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+
+    const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), skinMat);
+    body.scale.set(1.05, 0.88, 1.1);
+    body.position.y = 0.45;
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.32, 6, 5), bellyMat);
+    belly.position.set(0, 0.42, 0.2);
+
+    // Pañuelo naranja de explorador y campana dorada para llamar la atención
+    const bandana = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.14, 8), bandanaMat);
+    bandana.position.set(0, 0.68, 0);
+    const bell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    bell.position.set(0, 0.96, 0.06);
+
+    [-0.18, 0.18].forEach(x => {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), eyeWhite);
+      eye.position.set(x, 0.78, 0.24);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.065, 5, 4), pupilMat);
+      pupil.position.set(x, 0.79, 0.34);
+      group.add(eye, pupil);
+    });
+
+    const decoyRingMat = new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.75,
+      side: THREE.DoubleSide
+    });
+    const decoyRing = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.25, 24), decoyRingMat);
+    decoyRing.rotation.x = -Math.PI / 2;
+    decoyRing.position.y = 0.08;
+    decoyRing.visible = false;
+
+    group.add(body, belly, bandana, bell, decoyRing);
+    const startPos = new THREE.Vector3(-3.5, 1.05, 6.5);
+    group.position.copy(startPos);
+    this.group.add(group);
+
+    this.companion = {
+      mesh: group,
+      bell,
+      decoyRing,
+      decoyRingMat,
+      position: startPos.clone(),
+      targetPos: startPos.clone(),
+      hopPhase: 0
+    };
+  }
+
+  updateCompanion(dt, frog) {
+    if (!this.companion) return;
+    const comp = this.companion;
+    const isFighting = this.bossState === 'flying' || this.bossState === 'hurt';
+
+    if (this.companionDistractTimer > 0) {
+      this.companionDistractTimer = Math.max(0, this.companionDistractTimer - dt);
+      comp.decoyRing.visible = true;
+      const pulse = 1 + Math.sin(this.time * 14) * 0.22;
+      comp.decoyRing.scale.setScalar(pulse);
+      comp.decoyRingMat.opacity = 0.55 + Math.sin(this.time * 14) * 0.25;
+      comp.bell.scale.setScalar(1.35 + Math.sin(this.time * 18) * 0.25);
+      if (this.companionDistractTimer <= 0) {
+        comp.decoyRing.visible = false;
+        comp.bell.scale.setScalar(1);
+      }
+    } else if (isFighting) {
+      this.companionCooldown -= dt;
+      if (this.companionCooldown <= 0) {
+        this.companionCooldown = 8.0;
+        this.companionDistractTimer = 4.0;
+        // Elegir un punto en el lado opuesto de Frogbert para alejar a los bots
+        if (frog) {
+          const awayX = -frog.position.x * 0.72;
+          const awayZ = -frog.position.z * 0.72;
+          const len = Math.hypot(awayX, awayZ);
+          const scale = len > 11.5 ? 11.5 / len : (len < 4 ? 7 / Math.max(len, 0.1) : 1);
+          comp.targetPos.set(awayX * scale, 1.05, awayZ * scale);
+        }
+        audio.playBlab();
+        if (this.particles) {
+          this.particles.spawnShockwave(comp.position, 0x22d3ee);
+          this.particles.spawnSparks(comp.position, 14);
+        }
+      } else if (frog) {
+        // Seguir cerca de Frogbert mientras recarga
+        const ang = this.time * 1.1;
+        comp.targetPos.set(
+          THREE.MathUtils.clamp(frog.position.x + Math.cos(ang) * 3.8, -12.5, 12.5),
+          1.05,
+          THREE.MathUtils.clamp(frog.position.z + Math.sin(ang) * 3.8, -12.5, 12.5)
+        );
+      }
+    }
+
+    const toTarget = new THREE.Vector3(comp.targetPos.x - comp.position.x, 0, comp.targetPos.z - comp.position.z);
+    const dist = toTarget.length();
+    if (dist > 0.25) {
+      toTarget.divideScalar(dist);
+      const speed = this.companionDistractTimer > 0 ? 11.5 : 6.5;
+      comp.position.addScaledVector(toTarget, Math.min(dist, speed * dt));
+      comp.mesh.rotation.y = Math.atan2(toTarget.x, toTarget.z);
+      comp.hopPhase += dt * 14;
+    } else {
+      comp.hopPhase += dt * 5;
+    }
+
+    // Evitar meterse dentro de las 4 torres de tierra
+    for (const tower of this.towerColliders) {
+      const dx = comp.position.x - tower.x;
+      const dz = comp.position.z - tower.z;
+      const tDist = Math.hypot(dx, dz);
+      const minDist = tower.radius + 0.55;
+      if (tDist < minDist) {
+        const nx = tDist > 0.001 ? dx / tDist : 1;
+        const nz = tDist > 0.001 ? dz / tDist : 0;
+        comp.position.x = tower.x + nx * minDist;
+        comp.position.z = tower.z + nz * minDist;
+      }
+    }
+
+    const hopY = Math.abs(Math.sin(comp.hopPhase)) * (this.companionDistractTimer > 0 ? 0.45 : 0.22);
+    comp.mesh.position.set(comp.position.x, 1.05 + hopY, comp.position.z);
+  }
+
   update(dt, frog, hud = null, input = null, camera = null) {
     this.time += dt;
     if (camera) this.camera = camera;
@@ -369,6 +558,26 @@ export class Level3 {
         ff.mesh.position.y = ff.base.y + Math.sin(this.time * 2.2 + ff.phase) * 0.5;
         ff.mesh.position.x = ff.base.x + Math.cos(this.time * 1.5 + ff.phase) * 0.7;
       }
+    }
+    if (this.embers) {
+      for (const em of this.embers) {
+        em.mesh.position.y += em.speed * dt;
+        em.mesh.position.x = em.x + Math.sin(this.time * 2.0 + em.phase) * 0.6;
+        if (em.mesh.position.y > 14) {
+          em.mesh.position.y = 0.4;
+        }
+      }
+    }
+    if (this.beacons) {
+      const pulseSpeed = this.bossPhase === 2 ? 12 : 5;
+      for (const bc of this.beacons) {
+        const s = 0.85 + Math.abs(Math.sin(this.time * pulseSpeed + bc.phase)) * 0.45;
+        bc.bulb.scale.setScalar(s);
+        bc.mat.color.setHex(this.bossPhase === 2 ? 0xef4444 : 0xf59e0b);
+      }
+    }
+    if (this.phaseBannerTimer > 0) {
+      this.phaseBannerTimer = Math.max(0, this.phaseBannerTimer - dt);
     }
 
     // Reaparición y animación de la basura en la arena
@@ -409,7 +618,8 @@ export class Level3 {
       }
     }
 
-    // Actualizar mini-robots (patrullan o persiguen si Frogbert no lleva disfraz)
+    // Actualizar compañero aliado y mini-robots
+    this.updateCompanion(dt, frog);
     this.updateMiniRobots(dt, frog);
 
     // Interacción con basura o mini-robots: agarrar con la lengua o lanzar dando una vuelta
@@ -467,6 +677,12 @@ export class Level3 {
       if (this.heldTrash) {
         hud.interactBtn.style.display = 'flex';
         hud.interactPrompt.textContent = '🗑️ [CLIC / E] ¡Lanzar al helicóptero!';
+      } else if (this.phaseBannerTimer > 0) {
+        hud.interactBtn.style.display = 'flex';
+        hud.interactPrompt.textContent = '🔥 ¡PATO LEMUS ENFURECIÓ! ¡SALTA LAS ONDAS Y ESQUIVA EL BOMBARDEO!';
+      } else if (this.companionDistractTimer > 2.2) {
+        hud.interactBtn.style.display = 'flex';
+        hud.interactPrompt.textContent = '🐸 ¡Tu compañero distrajo a los bots! ¡Aprovecha!';
       } else if (frog && this.bossState !== 'intro') {
         const nearItem = [...this.trashItems, ...this.miniRobots].some(t => t.active && frog.position.distanceTo(t.position) < 7.5);
         if (nearItem) {
@@ -494,7 +710,17 @@ export class Level3 {
         continue;
       }
 
-      if (frog && !frog.hasRobotDisguise) {
+      const isDistracted = this.companion && this.companionDistractTimer > 0;
+      if (isDistracted) {
+        // Perseguir al compañero distractor en lugar de Frogbert
+        const toComp = new THREE.Vector3(this.companion.position.x - bot.position.x, 0, this.companion.position.z - bot.position.z);
+        const dist = toComp.length();
+        if (dist > 0.9) {
+          toComp.divideScalar(dist);
+          bot.position.addScaledVector(toComp, 4.4 * dt);
+          bot.mesh.rotation.y = Math.atan2(toComp.x, toComp.z);
+        }
+      } else if (frog && !frog.hasRobotDisguise) {
         // Perseguir a Frogbert si no lleva disfraz
         const toFrog = new THREE.Vector3(frog.position.x - bot.position.x, 0, frog.position.z - bot.position.z);
         const dist = toFrog.length();
@@ -624,6 +850,22 @@ export class Level3 {
       audio.playCrashLanding();
       audio.playExplosion();
     } else {
+      if (this.bossHp <= 4 && this.bossPhase === 1) {
+        this.bossPhase = 2;
+        this.phaseBannerTimer = 3.5;
+        this.shockwaveTimer = 2.0;
+        this.camera?.addTrauma(0.75);
+        audio.playExplosion();
+        if (this.bossSpotlightMat) this.bossSpotlightMat.color.setHex(0xef4444);
+        if (this.bossLight) {
+          this.bossLight.color.setHex(0xef4444);
+          this.bossLight.intensity = 3.8;
+        }
+        if (this.particles) {
+          this.particles.spawnShockwave(this.bossPos, 0xef4444);
+          this.particles.spawnSparks(this.bossPos, 40);
+        }
+      }
       this.bossState = 'hurt';
       this.hurtTimer = 0.85;
     }
@@ -744,11 +986,67 @@ export class Level3 {
       this.helicopter.mesh.lookAt(frog.position.x, this.bossPos.y - 1.5, frog.position.z);
     }
 
-    // Lanzar bombas tóxicas periódicamente (si Frogbert lleva disfraz de robot, Pato Lemus no lo ataca hasta recibir el primer golpe)
+    // Lanzar bombas tóxicas periódicamente (en Fase 2 lanza triple bombardeo y ondas expansivas)
     this.attackTimer -= dt * speedScale;
     if (this.attackTimer <= 0 && frog && this.bossState === 'flying' && !frog.hasRobotDisguise) {
-      this.attackTimer = 2.4;
-      this.dropBomb(frog.position);
+      if (this.bossPhase === 2) {
+        this.attackTimer = 2.7;
+        this.dropBomb(frog.position);
+        const angle = Math.random() * Math.PI * 2;
+        this.dropBomb(new THREE.Vector3(frog.position.x + Math.cos(angle) * 4.8, 1.08, frog.position.z + Math.sin(angle) * 4.8));
+        this.dropBomb(new THREE.Vector3(frog.position.x - Math.cos(angle) * 4.8, 1.08, frog.position.z - Math.sin(angle) * 4.8));
+      } else {
+        this.attackTimer = 2.4;
+        this.dropBomb(frog.position);
+      }
+    }
+
+    if (this.bossPhase === 2 && this.bossState === 'flying' && frog && !frog.hasRobotDisguise) {
+      this.shockwaveTimer -= dt;
+      if (this.shockwaveTimer <= 0) {
+        this.shockwaveTimer = 5.4;
+        this.spawnBossShockwave();
+      }
+    }
+    this.updateBossShockwaves(dt, frog);
+  }
+
+  spawnBossShockwave() {
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xf97316,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide
+    });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.35, 32), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 1.22, 0);
+    this.group.add(ring);
+    audio.playHeavyStomp();
+    this.camera?.addTrauma(0.35);
+    this.shockwaves.push({ mesh: ring, mat: ringMat, radius: 1.1, speed: 9.5 });
+  }
+
+  updateBossShockwaves(dt, frog) {
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      const sw = this.shockwaves[i];
+      sw.radius += sw.speed * dt;
+      sw.mesh.scale.setScalar(sw.radius);
+      sw.mat.opacity = Math.max(0, 0.92 * (1 - sw.radius / 17.5));
+
+      if (frog && frog.invulnerableTimer <= 0 && frog.position.y < 1.85) {
+        const dist = Math.hypot(frog.position.x, frog.position.z);
+        if (Math.abs(dist - sw.radius) < 0.75) {
+          const pushDir = new THREE.Vector3(frog.position.x, 0, frog.position.z);
+          if (pushDir.lengthSq() > 0.001) pushDir.normalize();
+          frog.takeHit(pushDir, 1);
+        }
+      }
+
+      if (sw.radius >= 17.5) {
+        this.group.remove(sw.mesh);
+        this.shockwaves.splice(i, 1);
+      }
     }
   }
 
@@ -827,12 +1125,31 @@ export class Level3 {
   reset() {
     this.isVictory = false;
     this.bossHp = this.bossMaxHp;
+    this.bossPhase = 1;
     this.bossState = 'intro';
     this.introTimer = 2.4;
     this.attackTimer = 2.4;
+    this.shockwaveTimer = 4.5;
+    this.phaseBannerTimer = 0;
     this.heldTrash = null;
     this.pendingThrowTimer = 0;
     this.tongueGrabTimer = 0;
+    if (this.bossSpotlightMat) this.bossSpotlightMat.color.setHex(0xfacc15);
+    if (this.bossLight) {
+      this.bossLight.color.setHex(0xf97316);
+      this.bossLight.intensity = 2.4;
+    }
+    this.shockwaves.forEach(sw => this.group.remove(sw.mesh));
+    this.shockwaves = [];
+    this.companionCooldown = 4.0;
+    this.companionDistractTimer = 0;
+    if (this.companion) {
+      this.companion.position.set(-3.5, 1.05, 6.5);
+      this.companion.targetPos.copy(this.companion.position);
+      this.companion.mesh.position.copy(this.companion.position);
+      this.companion.decoyRing.visible = false;
+      this.companion.bell.scale.setScalar(1);
+    }
     if (this.patoGround) {
       this.patoGround.visible = true;
       this.patoGround.position.set(0, 1.05, -3.5);
