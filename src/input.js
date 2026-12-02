@@ -52,7 +52,7 @@ export class InputManager {
       if (code === 'KeyS' || code === 'ArrowDown') this.keys.backward = true;
       if (code === 'KeyA') this.keys.left = true;
       if (code === 'KeyD') this.keys.right = true;
-      
+
       if (code === 'Space') {
         if (document.body.classList.contains('in-dialogue')) {
           e.preventDefault();
@@ -222,10 +222,10 @@ export class InputManager {
     const rawPads = navigator.getGamepads ? navigator.getGamepads() : [];
     const pads = Array.from(rawPads).filter(g => g && g.connected !== false);
 
-    // Si hay varios mandos registrados en Windows, elegir automáticamente el que tenga actividad
+    // Si hay varios mandos registrados (o drivers virtuales en Windows/Mac), elegir automáticamente el que tenga actividad real
     for (const pad of pads) {
-      const hasBtn = pad.buttons.some(b => b && (b.pressed || b.value > 0.3));
-      const hasAxis = pad.axes.some(a => Math.abs(a) > 0.28 && Math.abs(a) <= 1.05);
+      const hasBtn = pad.buttons.some(b => b && (b.pressed || b.value > 0.35));
+      const hasAxis = pad.axes.slice(0, 4).some(a => Math.abs(a) > 0.28 && Math.abs(a) <= 1.05);
       if (hasBtn || hasAxis) {
         this.activeGamepadIndex = pad.index;
         break;
@@ -251,15 +251,26 @@ export class InputManager {
       return;
     }
 
+    const btnDown = (idx) => {
+      const b = gp.buttons[idx];
+      return Boolean(b && (b.pressed || b.value > 0.45));
+    };
+
     const deadzone = 0.22;
     const ax0 = gp.axes[0] || 0;
     const ax1 = gp.axes[1] || 0;
-    let dpadUp = Boolean(gp.buttons[12]?.pressed);
-    let dpadDown = Boolean(gp.buttons[13]?.pressed);
-    let dpadLeft = Boolean(gp.buttons[14]?.pressed);
-    let dpadRight = Boolean(gp.buttons[15]?.pressed);
+    let dpadUp = btnDown(12);
+    let dpadDown = btnDown(13);
+    let dpadLeft = btnDown(14);
+    let dpadRight = btnDown(15);
 
-    // Soporte para cruceta en modo D-Input / 8BitDo (axes[9] hat switch)
+    // Soporte para cruceta en modo D-Input / macOS HID (axes[6]/axes[7] o axes[9] hat switch)
+    if (gp.mapping !== 'standard' && gp.axes.length >= 8) {
+      if ((gp.axes[6] || 0) < -0.5) dpadLeft = true;
+      if ((gp.axes[6] || 0) > 0.5) dpadRight = true;
+      if ((gp.axes[7] || 0) < -0.5) dpadUp = true;
+      if ((gp.axes[7] || 0) > 0.5) dpadDown = true;
+    }
     if (gp.axes.length > 9 && gp.axes[9] <= 1.05) {
       const hat = gp.axes[9];
       if (hat >= -1.05 && hat <= -0.75) dpadUp = true;
@@ -276,8 +287,8 @@ export class InputManager {
       right: ax0 > deadzone || dpadRight,
       forward: ax1 < -deadzone || dpadUp,
       backward: ax1 > deadzone || dpadDown,
-      cLeft: Boolean(gp.buttons[4]?.pressed),
-      cRight: Boolean(gp.buttons[5]?.pressed)
+      cLeft: btnDown(4),
+      cRight: btnDown(5)
     };
 
     for (const [dir, active] of Object.entries(nextDirs)) {
@@ -296,7 +307,7 @@ export class InputManager {
     if (Math.abs(ry) > deadzone) this.mouse.deltaY += ry * 10;
 
     // Botón A (salto y diálogo)
-    const jumpDown = Boolean(gp.buttons[0]?.pressed);
+    const jumpDown = btnDown(0);
     if (jumpDown) {
       if (!this.gpState.jumpHeld) {
         if (document.body.classList.contains('in-dialogue')) {
@@ -315,7 +326,7 @@ export class InputManager {
     }
 
     // Botón X / B / Gatillo RT (lengua, agarrar/lanzar y diálogo)
-    const tongueDown = Boolean(gp.buttons[2]?.pressed || gp.buttons[1]?.pressed || gp.buttons[7]?.pressed || (gp.buttons[7]?.value > 0.35));
+    const tongueDown = btnDown(2) || btnDown(1) || btnDown(7);
     if (tongueDown && !this.gpState.tongueHeld) {
       if (document.body.classList.contains('in-dialogue')) {
         if (this.onDialogueAdvance) this.onDialogueAdvance();
@@ -326,7 +337,7 @@ export class InputManager {
     this.gpState.tongueHeld = tongueDown;
 
     // Botón Start / Options (pausa)
-    const pauseDown = Boolean(gp.buttons[9]?.pressed);
+    const pauseDown = btnDown(9);
     if (pauseDown && !this.gpState.pauseHeld) {
       if (this.onPauseToggle) this.onPauseToggle();
     }
