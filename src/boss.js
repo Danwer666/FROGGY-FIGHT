@@ -414,8 +414,9 @@ export class BossTalabotTitan {
     this.subTimer += dt;
 
     // Actualizar ondas de choque activas
+    const aiDt = window.__gameDifficulty === 'easy' ? dt * 0.62 : dt;
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
-      this.shockwaves[i].update(dt, frog);
+      this.shockwaves[i].update(aiDt, frog);
       if (!this.shockwaves[i].active) {
         this.shockwaves.splice(i, 1);
       }
@@ -441,15 +442,15 @@ export class BossTalabotTitan {
 
     // MÁQUINA DE ESTADOS DE COMBATE (ESTILO BOWSER)
     if (this.state === 'idle') {
-      this.updateIdle(dt, frog);
+      this.updateIdle(aiDt, frog);
     } else if (this.state === 'walk') {
-      this.updateWalk(dt, frog);
+      this.updateWalk(aiDt, frog);
     } else if (this.state === 'stomp') {
-      this.updateStomp(dt, frog, camera);
+      this.updateStomp(aiDt, frog, camera);
     } else if (this.state === 'charge') {
-      this.updateCharge(dt, frog, camera);
+      this.updateCharge(aiDt, frog, camera);
     } else if (this.state === 'dizzy') {
-      this.updateDizzy(dt, frog);
+      this.updateDizzy(aiDt, frog);
     } else if (this.state === 'grabbed') {
       this.updateGrabbed(dt, frog, input, camera);
     } else if (this.state === 'thrown') {
@@ -1042,6 +1043,30 @@ export class BossTalabotTitan {
       this.state = 'idle';
       this.subTimer = 0;
     }
+  }
+
+  reset() {
+    this.hp = 3;
+    this.phase = 1;
+    this.state = 'idle';
+    this.timer = 0;
+    this.subTimer = 0;
+    this.isGrabbed = false;
+    this.velocity.set(0, 0, 0);
+    this.throwVelocity.set(0, 0, 0);
+    this.shockwaves.forEach(wave => wave.dispose());
+    this.shockwaves = [];
+    this.mesh.visible = true;
+    this.mesh.scale.set(1, 1, 1);
+    this.mesh.rotation.set(0, 0, 0);
+    this.mesh.position.copy(this.arenaCenter);
+    if (this.trajectoryArrow) this.trajectoryArrow.visible = false;
+    if (this.sirenMat) this.sirenMat.color.setHex(0xff4757);
+    this.mines.forEach(mine => {
+      mine.active = true;
+      mine.mesh.visible = true;
+      if (mine.respawnTimer !== undefined) mine.respawnTimer = 0;
+    });
   }
 
   defeat() {

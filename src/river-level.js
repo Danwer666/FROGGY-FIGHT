@@ -881,8 +881,14 @@ export class RiverLevel {
     this.group.visible = visible;
   }
 
+  applyDifficulty() {
+    const isEasy = window.__gameDifficulty === 'easy';
+    this.logs.forEach(log => log.setDifficulty?.(isEasy));
+  }
+
   reset() {
     this.isGoalReached = false;
+    this.applyDifficulty();
     this.coins.forEach(c => {
       c.alive = true;
       c.mesh.visible = true;

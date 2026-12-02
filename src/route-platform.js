@@ -176,6 +176,13 @@ export class RoutePlatform {
     return this.box;
   }
 
+  setScaleFactor(factor) {
+    if (!this.baseSize) this.baseSize = { ...this.size };
+    this.size.w = this.baseSize.w * factor;
+    this.size.d = this.baseSize.d * factor;
+    this.mesh.scale.set(factor, 1, factor);
+  }
+
   supportsFoot(position, radius) {
     if (this.type === 'safe') return true;
     const x = (position.x - this.mesh.position.x) / (this.size.w * .54 + radius);

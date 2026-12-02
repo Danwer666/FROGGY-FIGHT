@@ -7,7 +7,8 @@ export class TiltingLeaf {
   constructor(scene, position, size = { w: 3.2, d: 2.8, h: 0.3 }, tiltDirection = 'outward') {
     this.scene = scene;
     this.position = position.clone();
-    this.size = size;
+    this.baseSize = { ...size };
+    this.size = { ...size };
     this.tiltDirection = tiltDirection;
 
     this.mesh = new THREE.Group();
@@ -140,6 +141,12 @@ export class TiltingLeaf {
     this.box.max.set(px + this.size.w * 0.5, py + this.size.h * 0.5 - drop * 0.5, pz + this.size.d * 0.5);
     return this.box;
   }
+
+  setScaleFactor(factor) {
+    this.size.w = this.baseSize.w * factor;
+    this.size.d = this.baseSize.d * factor;
+    this.mesh.scale.set(factor, 1, factor);
+  }
 }
 
 // 2. Plataforma escalonada fija con soporte L (fiel a la maqueta de cartón del usuario)
@@ -147,7 +154,8 @@ export class SteppingLPlatform {
   constructor(scene, position, size = { w: 2.4, d: 1.8, h: 0.35 }) {
     this.scene = scene;
     this.position = position.clone();
-    this.size = size;
+    this.baseSize = { ...size };
+    this.size = { ...size };
 
     this.mesh = new THREE.Group();
     this.mesh.position.copy(this.position);
@@ -183,6 +191,14 @@ export class SteppingLPlatform {
 
   getBounds() {
     return this.box;
+  }
+
+  setScaleFactor(factor) {
+    this.size.w = this.baseSize.w * factor;
+    this.size.d = this.baseSize.d * factor;
+    this.mesh.scale.set(factor, 1, factor);
+    this.box.min.set(this.position.x - this.size.w * 0.5, this.position.y - this.size.h * 0.5, this.position.z - this.size.d * 0.5);
+    this.box.max.set(this.position.x + this.size.w * 0.5, this.position.y + this.size.h * 0.5, this.position.z + this.size.d * 0.5);
   }
 }
 

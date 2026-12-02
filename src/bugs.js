@@ -284,7 +284,8 @@ export class PatrolWasp {
       this.mesh.visible = false;
       return;
     }
-    this.time += dt * 2.5;
+    const easyScale = window.__gameDifficulty === 'easy' ? 0.58 : 1.0;
+    this.time += dt * 2.5 * easyScale;
 
     // Aleteo rápido de alas
     const flutter = Math.sin(this.time * 42) * 0.45;
@@ -297,7 +298,7 @@ export class PatrolWasp {
     if (distToFrog < 7.0 && this.chargeCooldown <= 0 && canSeeFrog) {
       // Embiste a la rana en línea recta pero deslizando por la corteza si colisiona
       const chargeDir = frog.position.clone().sub(this.position).normalize();
-      this.position.add(chargeDir.multiplyScalar(6.8 * dt));
+      this.position.add(chargeDir.multiplyScalar(6.8 * easyScale * dt));
       this.handleTrunkCollision();
       this.mesh.lookAt(frog.position);
 

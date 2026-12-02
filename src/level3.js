@@ -109,6 +109,7 @@ export class Level3 {
 
     // 4 torres de tierra elevadas (zonas seguras contra los mini-robots y mejor ángulo de tiro)
     this.towerColliders = [];
+    this.towerPlatforms = [];
     const platMat = new THREE.MeshLambertMaterial({ color: 0x6b4c35, flatShading: true });
     const platTopMat = new THREE.MeshLambertMaterial({ color: 0x2f7d44, flatShading: true });
     const towerRadius = 3.15;
@@ -124,18 +125,26 @@ export class Level3 {
       platGroup.position.set(px, 2.0, pz);
       this.group.add(platGroup);
 
-      this.towerColliders.push({ x: px, z: pz, radius: towerRadius + 0.15 });
+      const collider = { x: px, z: pz, radius: towerRadius + 0.15, baseRadius: towerRadius };
+      this.towerColliders.push(collider);
       const towerBox = new THREE.Box3(
         new THREE.Vector3(px - towerRadius, 0.8, pz - towerRadius),
         new THREE.Vector3(px + towerRadius, 3.44, pz + towerRadius)
       );
-      this.platforms.push({
+      const platEntry = {
         mesh: platGroup,
+        px,
+        pz,
+        box: towerBox,
+        collider,
+        radius: towerRadius,
         isWalkable: true,
         requiresLanding: true,
         getBounds: () => towerBox,
-        supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x - px, pos.z - pz) <= towerRadius + r * 0.4
-      });
+        supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x - px, pos.z - pz) <= platEntry.radius + r * 0.4
+      };
+      this.towerPlatforms.push(platEntry);
+      this.platforms.push(platEntry);
     }
 
     // Barriles tóxicos y desechos decorativos alrededor de la arena
@@ -743,6 +752,7 @@ export class Level3 {
         continue;
       }
 
+      const easyScale = window.__gameDifficulty === 'easy' ? 0.55 : 1.0;
       const isDistracted = this.companion && this.companionDistractTimer > 0;
       if (isDistracted) {
         // Perseguir al compañero distractor en lugar de Frogbert
@@ -750,7 +760,7 @@ export class Level3 {
         const dist = toComp.length();
         if (dist > 0.9) {
           toComp.divideScalar(dist);
-          bot.position.addScaledVector(toComp, 4.4 * dt);
+          bot.position.addScaledVector(toComp, 4.4 * easyScale * dt);
           bot.mesh.rotation.y = Math.atan2(toComp.x, toComp.z);
         }
       } else if (frog && !frog.hasRobotDisguise) {
@@ -759,7 +769,7 @@ export class Level3 {
         const dist = toFrog.length();
         if (dist > 0.1) {
           toFrog.divideScalar(dist);
-          bot.position.addScaledVector(toFrog, 3.8 * dt);
+          bot.position.addScaledVector(toFrog, 3.8 * easyScale * dt);
           bot.mesh.rotation.y = Math.atan2(toFrog.x, toFrog.z);
         }
         if (dist < 1.35 && frog.invulnerableTimer <= 0) {
@@ -1005,7 +1015,8 @@ export class Level3 {
     }
 
     // Patrulla aérea solo frente al jugador (lado -Z) para no dificultar el control de cámara
-    const speedScale = 1 + (this.bossMaxHp - this.bossHp) * 0.22;
+    const easyScale = window.__gameDifficulty === 'easy' ? 0.62 : 1.0;
+    const speedScale = (1 + (this.bossMaxHp - this.bossHp) * 0.22) * easyScale;
     this.bossAngle += dt * 0.85 * speedScale;
     const heightY = 7.6 + Math.sin(this.time * 1.6) * 1.3;
 
@@ -1061,9 +1072,10 @@ export class Level3 {
   }
 
   updateBossShockwaves(dt, frog) {
+    const easyScale = window.__gameDifficulty === 'easy' ? 0.65 : 1.0;
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       const sw = this.shockwaves[i];
-      sw.radius += sw.speed * dt;
+      sw.radius += sw.speed * easyScale * dt;
       sw.mesh.scale.setScalar(sw.radius);
       sw.mat.opacity = Math.max(0, 0.92 * (1 - sw.radius / 17.5));
 
@@ -1155,8 +1167,22 @@ export class Level3 {
     this.group.visible = visible;
   }
 
+  applyDifficulty() {
+    const scale = window.__gameDifficulty === 'easy' ? 1.3 : 1.0;
+    if (!this.towerPlatforms) return;
+    for (const tp of this.towerPlatforms) {
+      const r = tp.collider.baseRadius * scale;
+      tp.radius = r;
+      tp.collider.radius = r + 0.15;
+      tp.mesh.scale.set(scale, 1, scale);
+      tp.box.min.set(tp.px - r, 0.8, tp.pz - r);
+      tp.box.max.set(tp.px + r, 3.44, tp.pz + r);
+    }
+  }
+
   reset() {
     this.isVictory = false;
+    this.applyDifficulty();
     this.bossHp = this.bossMaxHp;
     this.bossPhase = 1;
     this.bossState = 'intro';

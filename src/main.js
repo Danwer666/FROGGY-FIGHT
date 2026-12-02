@@ -335,6 +335,38 @@ class Game {
     if (crtBtn) crtBtn.onclick = toggleCrtAction;
     if (optCrtBtn) optCrtBtn.onclick = toggleCrtAction;
 
+    // Botones de Dificultad (Fácil / Normal)
+    window.__gameDifficulty = window.__gameDifficulty || 'normal';
+    const diffStartBtn = document.getElementById('btn-difficulty-toggle');
+    const diffOptBtn = document.getElementById('btn-options-difficulty');
+    const syncDifficultyUI = () => {
+      const isEasy = window.__gameDifficulty === 'easy';
+      if (diffStartBtn) {
+        const lbl = diffStartBtn.querySelector('.menu-label');
+        if (lbl) lbl.textContent = isEasy ? '🌱 DIFICULTAD: FÁCIL' : '⚔️ DIFICULTAD: NORMAL';
+        diffStartBtn.style.borderColor = isEasy ? '#4ade80' : '#2ecc71';
+        diffStartBtn.style.color = isEasy ? '#bbf7d0' : '#86efac';
+      }
+      if (diffOptBtn) {
+        diffOptBtn.textContent = isEasy ? '🌱 FÁCIL (PRIMERIZOS)' : '⚔️ NORMAL';
+      }
+      this.applyDifficulty();
+    };
+    const toggleDifficultyAction = (event) => {
+      if (event?.detail > 0) event.currentTarget.blur();
+      audio.init();
+      audio.playMenuSelect();
+      window.__gameDifficulty = window.__gameDifficulty === 'easy' ? 'normal' : 'easy';
+      syncDifficultyUI();
+    };
+    if (diffStartBtn) {
+      diffStartBtn.addEventListener('mouseenter', () => audio.playMenuHover());
+      diffStartBtn.addEventListener('focus', () => audio.playMenuHover());
+      diffStartBtn.onclick = toggleDifficultyAction;
+    }
+    if (diffOptBtn) diffOptBtn.onclick = toggleDifficultyAction;
+    syncDifficultyUI();
+
     if (skipBtn) {
       skipBtn.onclick = () => {
         skipBtn.blur();
@@ -486,8 +518,15 @@ class Game {
 
     this.titleRoutine?.dispose();
     this.titleRoutine = new TitleRoutine(this.player, this.camera);
+    this.celebration?.dispose();
     this.celebration = null;
     this.victoryLevel = null;
+    this.bossDefeatTime = 0;
+    this.dialogueTriggeredBoss = false;
+    this.boss?.reset();
+    this.level2?.reset();
+    this.level3?.reset();
+    this.player.lives = 3;
     this.state = 'start';
     document.body.classList.remove('is-playing', 'is-victory', 'is-dying', 'in-dialogue');
     document.body.classList.add('is-start');
@@ -564,8 +603,13 @@ class Game {
 
     this.deathSequence?.dispose();
     this.deathSequence = null;
-    document.body.classList.remove('is-dying');
+    this.celebration?.dispose();
+    this.celebration = null;
+    this.victoryLevel = null;
+    this.bossDefeatTime = 0;
+    document.body.classList.remove('is-dying', 'is-victory');
     this.hud.gameOverScreen.style.display = 'none';
+    this.hud.victoryScreen.style.display = 'none';
     this.input?.releaseInputs();
 
     this.boss?.shockwaves?.forEach(wave => wave.dispose());
@@ -680,6 +724,30 @@ class Game {
       if (warpBtn) warpBtn.textContent = '🌀 PORTAL: CIMA';
 
       const spawn = fromCheckpoint ? this.player.lastCheckpoint.clone() : new THREE.Vector3(0, 1.6, 11.0);
+      if (!fromCheckpoint) {
+        this.boss?.reset();
+        this.dialogueTriggeredBoss = false;
+        if (this.summitCutscene) {
+          this.summitCutscene.finish();
+          this.summitCutscene = null;
+        }
+        this.player.bugsEaten = 0;
+        this.player.coins = 0;
+        this.level1.coins.forEach(coin => {
+          coin.alive = true;
+          coin.mesh.visible = true;
+          coin.mesh.position.copy(coin.basePos);
+          this.level1Group.add(coin.mesh);
+        });
+        this.level1.bugs.forEach(bug => {
+          bug.alive = true;
+          bug.mesh.visible = true;
+          bug.position.copy(bug.center);
+          bug.mesh.position.copy(bug.center);
+          if (bug.type === 'wasp') bug.state = 'patrol';
+        });
+        this.level1.dynamicPlatforms.forEach(platform => platform.reset());
+      }
       this.player.position.copy(spawn);
       this.player.prevPosition.copy(spawn);
       this.player.lastCheckpoint.copy(spawn);
@@ -700,7 +768,17 @@ class Game {
     this.player.tongueState = 'idle';
     this.player.tongueMesh.visible = false;
     this.player.syncPotionVisuals();
+    this.applyDifficulty();
     this.state = 'playing';
+  }
+
+  applyDifficulty() {
+    const isEasy = window.__gameDifficulty === 'easy';
+    const factor = isEasy ? 1.38 : 1.0;
+    this.level1?.platforms?.forEach(p => p.setScaleFactor?.(factor));
+    this.level1?.dynamicPlatforms?.forEach(p => p.setScaleFactor?.(factor));
+    this.level2?.applyDifficulty?.();
+    this.level3?.applyDifficulty?.();
   }
 
   openShop(nextLevel) {
@@ -868,17 +946,7 @@ class Game {
     this.player.setSleepingPose(false);
     this.player.setAngryPose(true);
     this.tpCamera.resetPosition();
-    this.boss.hp = 3;
-    this.boss.phase = 1;
-    this.boss.state = 'idle';
-    this.boss.timer = 0;
-    this.boss.subTimer = 0;
-    this.boss.velocity.set(0, 0, 0);
-    this.boss.shockwaves.forEach(wave => wave.dispose());
-    this.boss.shockwaves = [];
-    this.boss.mesh.visible = true;
-    this.boss.mesh.scale.set(1, 1, 1);
-    this.boss.mesh.position.copy(this.boss.arenaCenter);
+    this.boss.reset();
     if (!fromCheckpoint) {
       this.dialogueTriggeredBoss = false;
     }

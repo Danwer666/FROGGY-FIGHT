@@ -8,14 +8,17 @@ export class RiverLog {
     this.type = options.type || 'straight'; // 'straight' | 'sinking' | 'lilypad' | 'rotating' | 'spiked'
     
     // Dimensiones del tronco
-    this.width = options.width || 5.0; // Largo del tronco (a lo largo de X)
-    this.diameter = options.diameter || 1.35; // Grosor
+    this.baseWidth = options.width || 5.0; // Largo del tronco (a lo largo de X)
+    this.width = this.baseWidth;
+    this.baseDiameter = options.diameter || 1.35; // Grosor
+    this.diameter = this.baseDiameter;
     this.height = this.diameter * 0.7; // Altura efectiva de pisada
     
     // Posición y movimiento
     this.home = (options.position || new THREE.Vector3(0, 0.4, 0)).clone();
     this.position = this.home.clone();
-    this.speed = options.speed !== undefined ? options.speed : 3.0; // Velocidad de desplazamiento
+    this.baseSpeed = options.speed !== undefined ? options.speed : 3.0; // Velocidad de desplazamiento
+    this.speed = this.baseSpeed;
     this.direction = options.direction !== undefined ? options.direction : 1; // 1 = derecha, -1 = izquierda
     this.wrapMinX = options.wrapMinX !== undefined ? options.wrapMinX : -15.5;
     this.wrapMaxX = options.wrapMaxX !== undefined ? options.wrapMaxX : 15.5;
@@ -203,6 +206,14 @@ export class RiverLog {
 
   getBounds() {
     return this.box;
+  }
+
+  setDifficulty(isEasy) {
+    const scale = isEasy ? 1.35 : 1.0;
+    this.width = this.baseWidth * scale;
+    this.diameter = this.baseDiameter * scale;
+    this.mesh.scale.set(scale, 1, scale);
+    this.speed = this.baseSpeed * (isEasy ? 0.65 : 1.0);
   }
 
   supportsFoot(position, footRadius = 0.55) {
