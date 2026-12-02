@@ -49,6 +49,8 @@ export class Level3 {
     this.shockwaves = [];
     this.embers = [];
     this.beacons = [];
+    this.floatingBarrels = [];
+    this.toxicBubbles = [];
     this.companion = null;
     this.companionCooldown = 4.0;
     this.companionDistractTimer = 0;
@@ -146,6 +148,19 @@ export class Level3 {
       barrel.position.set(Math.cos(ang) * dist, 0.0, Math.sin(ang) * dist);
       barrel.rotation.set(0.4, ang, 0.3);
       this.group.add(barrel);
+      this.floatingBarrels.push({ mesh: barrel, baseY: 0.0, phase: i * 0.85 });
+    }
+
+    // Burbujas tóxicas en el agua alrededor de la arena
+    const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.72 });
+    const bubbleGeo = new THREE.SphereGeometry(0.26, 6, 5);
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + 0.2;
+      const dist = 17.5 + (i % 4) * 2.8;
+      const b = new THREE.Mesh(bubbleGeo, bubbleMat);
+      b.position.set(Math.cos(ang) * dist, -0.4 + (i % 3) * 0.3, Math.sin(ang) * dist);
+      this.group.add(b);
+      this.toxicBubbles.push({ mesh: b, speed: 0.8 + (i % 3) * 0.35 });
     }
 
     // Banderas de Pato Lemus alrededor de la arena y luciérnagas ambientales
@@ -574,6 +589,22 @@ export class Level3 {
         const s = 0.85 + Math.abs(Math.sin(this.time * pulseSpeed + bc.phase)) * 0.45;
         bc.bulb.scale.setScalar(s);
         bc.mat.color.setHex(this.bossPhase === 2 ? 0xef4444 : 0xf59e0b);
+      }
+    }
+    if (this.floatingBarrels) {
+      for (const fb of this.floatingBarrels) {
+        fb.mesh.position.y = fb.baseY + Math.sin(this.time * 2.1 + fb.phase) * 0.22;
+        fb.mesh.rotation.z = 0.3 + Math.sin(this.time * 1.5 + fb.phase) * 0.14;
+      }
+    }
+    if (this.toxicBubbles) {
+      for (const tb of this.toxicBubbles) {
+        tb.mesh.position.y += tb.speed * dt;
+        const s = 0.55 + ((tb.mesh.position.y + 0.5) / 1.1) * 0.8;
+        tb.mesh.scale.setScalar(s);
+        if (tb.mesh.position.y > 0.55) {
+          tb.mesh.position.y = -0.45;
+        }
       }
     }
     if (this.phaseBannerTimer > 0) {

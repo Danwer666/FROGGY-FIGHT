@@ -1020,8 +1020,8 @@ export class Player {
         this.position.z <= box.max.z + footRadius
       ) {
         const topY = box.max.y;
-        // Colisión horizontal contra el borde de hojas/plataformas para no atravesarlas de lado
-        if (p.requiresLanding && this.position.y < topY - 0.25 && this.position.y + 0.9 > box.min.y) {
+        // Colisión horizontal contra el borde de hojas/plataformas al caminar o caer (nunca frena al saltar hacia arriba)
+        if (p.requiresLanding && this.velocity.y <= 0 && this.position.y < topY - 0.25 && this.position.y + 0.9 > box.min.y) {
           const cx = (box.min.x + box.max.x) * 0.5;
           const cz = (box.min.z + box.max.z) * 0.5;
           const halfX = (box.max.x - box.min.x) * 0.5 + footRadius * 0.7;

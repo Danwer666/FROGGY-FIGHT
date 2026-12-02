@@ -655,7 +655,7 @@ class Game {
       this.player.mesh.rotation.y = Math.PI;
 
       this.tpCamera.resetPosition(0);
-      audio.setTrack('jungle');
+      audio.setTrack('river');
 
       this.hud.showDialogue(
         'NIVEL 2: EL RÍO CAUDALOSO',
@@ -1022,6 +1022,15 @@ class Game {
         }
         this.renderer.render(this.scene, this.camera);
         this.input.resetOneShots();
+        return;
+      }
+
+      // Pausar simulación del nivel, movimiento de Frogbert y ataques enemigos mientras haya un diálogo abierto
+      if (this.hud.dialogueBox.style.display === 'flex') {
+        this.tpCamera.update(dt);
+        this.hud.update(this.player, this.level, this.boss);
+        this.input.resetOneShots();
+        this.renderer.render(this.scene, this.camera);
         return;
       }
 

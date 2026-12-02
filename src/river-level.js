@@ -84,6 +84,8 @@ export class RiverLevel {
     this.waterTime = 0;
     this.floatingProps = [];
     this.fireflies = [];
+    this.riverBubbles = [];
+    this.jumpingFish = [];
     this.isGoalReached = false;
     this.onVictoryCallback = null;
 
@@ -374,6 +376,35 @@ export class RiverLevel {
       f.position.copy(base);
       this.group.add(f);
       this.fireflies.push({ mesh: f, base, phase: i * 0.9 });
+    }
+
+    // 7. Burbujas tóxicas ascendentes y peces mutantes saltando del río
+    const bubbleMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, transparent: true, opacity: 0.75 });
+    const bubbleGeo = new THREE.SphereGeometry(0.22, 6, 5);
+    for (let i = 0; i < 20; i++) {
+      const b = new THREE.Mesh(bubbleGeo, bubbleMat);
+      const x = (Math.random() - 0.5) * 22;
+      const z = 5 - Math.random() * 225;
+      b.position.set(x, -0.8 + Math.random() * 1.4, z);
+      this.group.add(b);
+      this.riverBubbles.push({ mesh: b, x, z, speed: 0.9 + Math.random() * 1.1, phase: i * 0.7 });
+    }
+
+    const fishMat = new THREE.MeshLambertMaterial({ color: 0x38bdf8, flatShading: true });
+    const finMat = new THREE.MeshLambertMaterial({ color: 0xfacc15, flatShading: true });
+    for (let i = 0; i < 5; i++) {
+      const fish = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), fishMat);
+      body.scale.set(0.7, 0.9, 1.5);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.5, 4), finMat);
+      tail.rotation.x = Math.PI / 2;
+      tail.position.z = -0.65;
+      fish.add(body, tail);
+      const x = (i % 2 === 0 ? -1 : 1) * (5 + (i % 3) * 2.5);
+      const z = -25 - i * 42;
+      fish.position.set(x, -2.0, z);
+      this.group.add(fish);
+      this.jumpingFish.push({ mesh: fish, baseX: x, baseZ: z, phase: i * 1.6 });
     }
   }
 
@@ -740,6 +771,25 @@ export class RiverLevel {
       const ff = this.fireflies[i];
       ff.mesh.position.y = ff.base.y + Math.sin(this.waterTime * 2.2 + ff.phase) * 0.55;
       ff.mesh.position.x = ff.base.x + Math.cos(this.waterTime * 1.4 + ff.phase) * 0.8;
+    }
+    for (const b of this.riverBubbles) {
+      b.mesh.position.y += b.speed * dt;
+      const scale = 0.6 + ((b.mesh.position.y + 0.8) / 1.8) * 0.7;
+      b.mesh.scale.setScalar(scale);
+      if (b.mesh.position.y > 0.7) {
+        b.mesh.position.y = -0.8;
+      }
+    }
+    for (const f of this.jumpingFish) {
+      const cycle = (this.waterTime * 0.65 + f.phase) % 3.2;
+      if (cycle < 1.3) {
+        const t = cycle / 1.3;
+        f.mesh.visible = true;
+        f.mesh.position.set(f.baseX + Math.sin(t * Math.PI) * 1.2, -1.6 + Math.sin(t * Math.PI) * 4.2, f.baseZ);
+        f.mesh.rotation.x = -(0.5 - t) * 2.2;
+      } else {
+        f.mesh.visible = false;
+      }
     }
 
     // 2. Helicóptero de Pato Lemus en la meta

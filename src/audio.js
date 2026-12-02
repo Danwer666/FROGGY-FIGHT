@@ -469,6 +469,7 @@ class AudioManager {
     const fileFor = (t) => t === 'victory' ? 'victory-square.mp3'
       : t === 'gameover' ? 'game-over.mp3'
       : t === 'finalboss' ? 'corazon-de-volcan.mp3'
+      : t === 'river' ? 'toxic-river-run.mp3'
       : 'frogbert-theme.mp3';
 
     const prevFile = fileFor(prevTrack);
@@ -494,6 +495,7 @@ class AudioManager {
     if (this.musicRunning) return;
     this.musicRunning = true;
     const file = this.currentTrack === 'finalboss' ? 'corazon-de-volcan.mp3'
+      : this.currentTrack === 'river' ? 'toxic-river-run.mp3'
       : this.currentTrack === 'victory' ? 'victory-square.mp3'
       : this.currentTrack === 'gameover' ? 'game-over.mp3'
       : 'frogbert-theme.mp3';

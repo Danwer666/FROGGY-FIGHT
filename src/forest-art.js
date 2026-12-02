@@ -77,6 +77,47 @@ export function buildForestAtmosphere(scene) {
   motesGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   const motes=new THREE.Points(motesGeo,new THREE.PointsMaterial({color:0xffd37b,size:.12,transparent:true,opacity:.7,depthWrite:false}));
   scene.add(motes);
+
+  // Pajaritos del bosque sobrevolando el gran árbol
+  const birds = [];
+  const birdColors = [0xfef08a, 0x38bdf8, 0xf97316, 0xf472b6, 0xa3e635, 0xfacc15];
+  for (let i = 0; i < 6; i++) {
+    const bird = new THREE.Group();
+    const bMat = new THREE.MeshLambertMaterial({ color: birdColors[i % birdColors.length], flatShading: true });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.48), bMat);
+    const leftWing = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.24), bMat);
+    leftWing.position.set(-0.28, 0.06, 0);
+    const rightWing = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.06, 0.24), bMat);
+    rightWing.position.set(0.28, 0.06, 0);
+    bird.add(body, leftWing, rightWing);
+    scene.add(bird);
+    birds.push({
+      group: bird,
+      leftWing,
+      rightWing,
+      radius: 17 + (i % 3) * 4.5,
+      baseY: 12 + i * 14,
+      speed: 0.22 + (i % 3) * 0.07,
+      phase: i * 1.15
+    });
+  }
+
+  // Hojas cayendo suavemente en la brisa del bosque
+  const fallingLeaves = [];
+  const leafGeo = new THREE.BoxGeometry(0.32, 0.05, 0.22);
+  const leafPalette = [0x65a30d, 0x84cc16, 0xeab308, 0x4d7c0f];
+  for (let i = 0; i < 24; i++) {
+    const leaf = new THREE.Mesh(
+      leafGeo,
+      new THREE.MeshLambertMaterial({ color: leafPalette[i % leafPalette.length], flatShading: true })
+    );
+    const angle = (i / 24) * Math.PI * 2;
+    const radius = 13 + (i % 6) * 2.5;
+    leaf.position.set(Math.sin(angle) * radius, 4 + (i * 4.1) % WORLD.TRUNK_HEIGHT, Math.cos(angle) * radius);
+    scene.add(leaf);
+    fallingLeaves.push({ mesh: leaf, angle, radius, speed: 1.3 + (i % 4) * 0.35, phase: i * 0.8 });
+  }
+
   return { update(dt) {
     time+=dt;
     for(const {lantern,halo,phase} of animated){
@@ -85,5 +126,23 @@ export function buildForestAtmosphere(scene) {
     }
     motes.rotation.y=time*.008;
     motes.position.y=Math.sin(time*.4)*.35;
+    for (const b of birds) {
+      const a = time * b.speed + b.phase;
+      b.group.position.set(Math.sin(a) * b.radius, b.baseY + Math.sin(time * 1.6 + b.phase) * 1.4, Math.cos(a) * b.radius);
+      b.group.rotation.y = a + Math.PI / 2;
+      const flap = Math.sin(time * 13 + b.phase) * 0.55;
+      b.leftWing.rotation.z = flap;
+      b.rightWing.rotation.z = -flap;
+    }
+    for (const fl of fallingLeaves) {
+      fl.mesh.position.y -= fl.speed * dt;
+      fl.mesh.position.x = Math.sin(fl.angle) * fl.radius + Math.sin(time * 1.4 + fl.phase) * 1.2;
+      fl.mesh.position.z = Math.cos(fl.angle) * fl.radius + Math.cos(time * 1.1 + fl.phase) * 1.2;
+      fl.mesh.rotation.x += dt * 1.8;
+      fl.mesh.rotation.z += dt * 1.3;
+      if (fl.mesh.position.y < 0.5) {
+        fl.mesh.position.y = WORLD.TRUNK_HEIGHT + 2;
+      }
+    }
   }};
 }
