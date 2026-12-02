@@ -988,20 +988,56 @@ export class BossTalabotTitan {
     this.phase = 4 - this.hp;
     this.state = 'damaged';
     this.subTimer = 0;
+    this.damagedStartPos = this.mesh.position.clone();
+    this.damagedStartPos.y = this.arenaCenter.y;
+    this.damagedJumpStarted = false;
   }
 
   updateDamaged(dt) {
-    // Tiembla con chispas de daño estructural
-    this.mesh.rotation.y += dt * 6;
-    this.mesh.position.y = this.arenaCenter.y + Math.sin(this.subTimer * 20) * 0.3;
+    // Fase 1 (0 - 1.2s): Tiembla con chispas de daño estructural tras la explosión
+    if (this.subTimer <= 1.2) {
+      this.mesh.rotation.y += dt * 7;
+      this.mesh.rotation.x = THREE.MathUtils.lerp(this.mesh.rotation.x, 0, dt * 8);
+      this.mesh.rotation.z = THREE.MathUtils.lerp(this.mesh.rotation.z, 0, dt * 8);
+      this.mesh.position.x = this.damagedStartPos.x + Math.sin(this.subTimer * 35) * 0.18;
+      this.mesh.position.z = this.damagedStartPos.z + Math.cos(this.subTimer * 35) * 0.18;
+      this.mesh.position.y = this.arenaCenter.y + Math.abs(Math.sin(this.subTimer * 20)) * 0.35;
 
-    if (this.particles && Math.random() < 0.5) {
-      this.particles.spawnSparks(this.mesh.position, 6);
+      if (this.particles && Math.random() < 0.55) {
+        this.particles.spawnSparks(this.mesh.position, 6);
+      }
+      return;
     }
 
-    if (this.subTimer > 2.2) {
-      // Salto acrobático de vuelta al centro de la arena
+    // Fase 2 (1.2s - 2.3s): Salto acrobático de recuperación de vuelta al centro de la arena
+    if (!this.damagedJumpStarted) {
+      this.damagedJumpStarted = true;
+      audio.playRocketBoost();
+      if (this.particles) {
+        this.particles.spawnDustPuff(this.mesh.position, 16, 0x94a3b8);
+      }
+    }
+
+    const t = Math.min(1, (this.subTimer - 1.2) / 1.1);
+    const smoothT = t * t * (3 - 2 * t);
+    this.mesh.position.x = THREE.MathUtils.lerp(this.damagedStartPos.x, this.arenaCenter.x, smoothT);
+    this.mesh.position.z = THREE.MathUtils.lerp(this.damagedStartPos.z, this.arenaCenter.z, smoothT);
+    this.mesh.position.y = this.arenaCenter.y + Math.sin(t * Math.PI) * 6.5;
+    this.mesh.rotation.x = Math.sin(t * Math.PI) * 0.35;
+    this.mesh.rotation.y += dt * 10;
+
+    if (this.particles && Math.random() < 0.5) {
+      this.particles.spawnSparks(this.mesh.position, 4);
+    }
+
+    if (t >= 1) {
       this.mesh.position.copy(this.arenaCenter);
+      this.mesh.rotation.set(0, this.mesh.rotation.y, 0);
+      audio.playHeavyStomp();
+      if (this.particles) {
+        this.particles.spawnDustPuff(this.mesh.position, 24, 0xf39c12);
+        this.particles.spawnShockwave(this.mesh.position, 0xf39c12);
+      }
       this.recoverFromDizzy();
       this.state = 'idle';
       this.subTimer = 0;

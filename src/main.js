@@ -693,7 +693,9 @@ class Game {
       audio.setTrack(spawn.y >= WORLD.TRUNK_HEIGHT - 2 ? 'boss' : spawn.y > 18 ? 'industrial' : 'jungle');
     }
 
+    this.player.mesh.position.copy(this.player.position);
     this.player.mesh.visible = true;
+    this.player.updateShadow(this.level.platforms);
     this.player.invulnerableTimer = 1.0;
     this.player.tongueState = 'idle';
     this.player.tongueMesh.visible = false;
@@ -783,7 +785,9 @@ class Game {
     this.state = 'boss-defeat';
     this.bossDefeatTime = 0;
     this.bossDefeatStartedAt = performance.now();
+    this.player.mesh.position.copy(this.player.position);
     this.player.mesh.visible = true;
+    this.player.updateShadow(this.level.platforms);
     this.player.tongueState = 'idle';
     this.player.tongueMesh.visible = false;
     document.exitPointerLock?.();
@@ -844,7 +848,9 @@ class Game {
     this.level1.dynamicPlatforms.forEach(platform => platform.reset());
     this.player.prevPosition.copy(this.player.position);
     this.player.mesh.position.copy(this.player.position);
+    this.player.mesh.position.copy(this.player.position);
     this.player.mesh.visible = true;
+    this.player.updateShadow(this.level.platforms);
     this.player.invulnerableTimer = fromCheckpoint ? 1.8 : 0;
     this.player.tongueState = 'idle';
     this.player.tongueMesh.visible = false;
