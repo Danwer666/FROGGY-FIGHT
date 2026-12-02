@@ -85,7 +85,7 @@ class Game {
     // 3. Renderer con estética retro
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1));
     this.container.appendChild(this.renderer.domElement);
 
     // 4. Iluminación estilo años 90

@@ -200,7 +200,7 @@ export class RiverLevel {
 
   buildWater() {
     const waterLength = 270;
-    const waterGeo = new THREE.PlaneGeometry(30, waterLength, 28, 64);
+    const waterGeo = new THREE.PlaneGeometry(30, waterLength, 12, 28);
     const vertexCount = waterGeo.attributes.position.count;
     waterGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(vertexCount * 3), 3));
 
@@ -220,8 +220,9 @@ export class RiverLevel {
     this.waterMesh.position.set(0, RIVER_CONFIG.WATER_Y, -115);
     this.group.add(this.waterMesh);
     this.waterFoam = null;
+    this._waterFrame = 0;
 
-    this.updatePollutedWater();
+    this.updatePollutedWater(true);
   }
 
   // Barriles tóxicos, heces flotantes, tuberías de desagüe y vegetación para llenar el ambiente del río
@@ -408,10 +409,10 @@ export class RiverLevel {
     }
   }
 
-  updatePollutedWater() {
+  updatePollutedWater(updateColors = false) {
     if (!this.waterMesh) return;
     const pos = this.waterMesh.geometry.attributes.position;
-    const colors = this.waterMesh.geometry.attributes.color;
+    const colors = updateColors ? this.waterMesh.geometry.attributes.color : null;
     const t = this.waterTime;
 
     for (let i = 0; i < pos.count; i++) {
@@ -422,31 +423,30 @@ export class RiverLevel {
       const wave = Math.sin(x * 0.35 + t * 2.1) * 0.06 + Math.cos(y * 0.14 - t * 2.6) * 0.06;
       pos.setZ(i, wave);
 
-      // Mezcla dinámica entre azul (#1577a6), café lodo (#4a3219) y negro petróleo (#0c1012)
-      const plume = Math.sin(y * 0.065 - t * 1.15 + Math.sin(x * 0.22 + t * 0.45) * 1.6);
-      const swirl = Math.cos(x * 0.18 + y * 0.04 - t * 0.75);
-      const pollution = THREE.MathUtils.clamp((plume * 0.65 + swirl * 0.35 + 0.2) * 0.75, 0, 1);
+      if (colors) {
+        // Mezcla entre azul (#1577a6), café lodo (#4a3219) y negro petróleo (#0c1012)
+        const plume = Math.sin(y * 0.065 - t * 1.15 + Math.sin(x * 0.22 + t * 0.45) * 1.6);
+        const swirl = Math.cos(x * 0.18 + y * 0.04 - t * 0.75);
+        const pollution = THREE.MathUtils.clamp((plume * 0.65 + swirl * 0.35 + 0.2) * 0.75, 0, 1);
 
-      let r, g, b;
-      if (pollution < 0.55) {
-        // Azul río -> Café contaminado
-        const k = pollution / 0.55;
-        r = THREE.MathUtils.lerp(0.08, 0.29, k);
-        g = THREE.MathUtils.lerp(0.47, 0.20, k);
-        b = THREE.MathUtils.lerp(0.65, 0.10, k);
-      } else {
-        // Café contaminado -> Negro petróleo
-        const k = (pollution - 0.55) / 0.45;
-        r = THREE.MathUtils.lerp(0.29, 0.05, k);
-        g = THREE.MathUtils.lerp(0.20, 0.06, k);
-        b = THREE.MathUtils.lerp(0.10, 0.07, k);
+        let r, g, b;
+        if (pollution < 0.55) {
+          const k = pollution / 0.55;
+          r = THREE.MathUtils.lerp(0.08, 0.29, k);
+          g = THREE.MathUtils.lerp(0.47, 0.20, k);
+          b = THREE.MathUtils.lerp(0.65, 0.10, k);
+        } else {
+          const k = (pollution - 0.55) / 0.45;
+          r = THREE.MathUtils.lerp(0.29, 0.05, k);
+          g = THREE.MathUtils.lerp(0.20, 0.06, k);
+          b = THREE.MathUtils.lerp(0.10, 0.07, k);
+        }
+        colors.setXYZ(i, r, g, b);
       }
-
-      colors.setXYZ(i, r, g, b);
     }
 
     pos.needsUpdate = true;
-    colors.needsUpdate = true;
+    if (colors) colors.needsUpdate = true;
   }
 
   // 3. Orilla de Inicio (Muelle y Césped)
@@ -495,14 +495,10 @@ export class RiverLevel {
     torchPole.position.set(-4.5, 1.9, 7.5);
     this.group.add(torchPole);
 
-    const torchLight = new THREE.PointLight(0xff9900, 2.2, 10);
-    torchLight.position.set(-4.5, 3.2, 7.5);
-    this.group.add(torchLight);
-
-    const flameGeo = new THREE.DodecahedronGeometry(0.28, 0);
+    const flameGeo = new THREE.DodecahedronGeometry(0.3, 0);
     const flameMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
     const flame = new THREE.Mesh(flameGeo, flameMat);
-    flame.position.copy(torchLight.position);
+    flame.position.set(-4.5, 3.2, 7.5);
     this.group.add(flame);
   }
 
@@ -606,17 +602,18 @@ export class RiverLevel {
       flag.position.set(3.1, 3.8, data.z);
       this.group.add(flag);
 
-      // Luz emisiva del checkpoint
-      const checkLight = new THREE.PointLight(0xf1c40f, 1.8, 8);
-      checkLight.position.set(2.5, 4.0, data.z);
-      this.group.add(checkLight);
+      // Halo emisivo del checkpoint (ligero para GPU integrada)
+      const beaconMat = new THREE.MeshBasicMaterial({ color: 0xf1c40f, transparent: true, opacity: 0.45 });
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.38, 6, 5), beaconMat);
+      beacon.position.set(2.5, 4.1, data.z);
+      this.group.add(beacon);
 
       const cpPos = new THREE.Vector3(0, 1.6, data.z);
       this.checkpoints.push(cpPos);
       this.flagCheckpoints.push({
         position: cpPos,
         material: flagMat,
-        light: checkLight,
+        light: { color: beaconMat.color },
         active: false
       });
     });
@@ -756,8 +753,11 @@ export class RiverLevel {
   update(dt, frog, hud = null, input = null) {
     this.waterTime += dt;
 
-    // 1. Animación del agua contaminada y corriente líquida
-    this.updatePollutedWater();
+    // 1. Animación del agua contaminada y corriente líquida (vértices a 30Hz, textura a 60fps)
+    this._waterFrame = (this._waterFrame + 1) & 1;
+    if (this._waterFrame === 0) {
+      this.updatePollutedWater(false);
+    }
     if (this.waterTexture) {
       this.waterTexture.offset.y -= dt * 1.4;
       this.waterTexture.offset.x = Math.sin(this.waterTime * 0.6) * 0.08;

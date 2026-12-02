@@ -96,13 +96,14 @@ export class Level3 {
     ring.position.y = 1.07;
     this.group.add(ring);
 
+    const arenaBox = new THREE.Box3(
+      new THREE.Vector3(-arenaRadius, -1, -arenaRadius),
+      new THREE.Vector3(arenaRadius, 1.05, arenaRadius)
+    );
     this.platforms.push({
       mesh: arenaTop,
       isWalkable: true,
-      getBounds: () => new THREE.Box3(
-        new THREE.Vector3(-arenaRadius, -1, -arenaRadius),
-        new THREE.Vector3(arenaRadius, 1.05, arenaRadius)
-      ),
+      getBounds: () => arenaBox,
       supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x, pos.z) <= arenaRadius + r * 0.5
     });
 
@@ -124,14 +125,15 @@ export class Level3 {
       this.group.add(platGroup);
 
       this.towerColliders.push({ x: px, z: pz, radius: towerRadius + 0.15 });
+      const towerBox = new THREE.Box3(
+        new THREE.Vector3(px - towerRadius, 0.8, pz - towerRadius),
+        new THREE.Vector3(px + towerRadius, 3.44, pz + towerRadius)
+      );
       this.platforms.push({
         mesh: platGroup,
         isWalkable: true,
         requiresLanding: true,
-        getBounds: () => new THREE.Box3(
-          new THREE.Vector3(px - towerRadius, 0.8, pz - towerRadius),
-          new THREE.Vector3(px + towerRadius, 3.44, pz + towerRadius)
-        ),
+        getBounds: () => towerBox,
         supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x - px, pos.z - pz) <= towerRadius + r * 0.4
       });
     }

@@ -233,8 +233,11 @@ export class PatrolWasp {
     this.rightWing.position.set(0.24, 0.12, 0);
     this.mesh.add(this.rightWing);
 
-    // Luz de advertencia ámbar para resaltar su presencia en la niebla del bosque
-    this.glowLight = new THREE.PointLight(0xff9f1a, 1.2, 5.5);
+    // Halo ámbar ligero (sin PointLight para no saturar GPUs integradas)
+    this.glowLight = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 6, 5),
+      new THREE.MeshBasicMaterial({ color: 0xff9f1a, transparent: true, opacity: 0.3, depthWrite: false })
+    );
     this.glowLight.position.set(0, 0, -0.15);
     this.mesh.add(this.glowLight);
   }
