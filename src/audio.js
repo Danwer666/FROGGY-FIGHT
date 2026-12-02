@@ -17,7 +17,9 @@ class AudioManager {
   init() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') this.ctx.resume();
-      if (this.musicElement?.paused) this.musicElement.play().catch(() => {});
+      if (this.musicElement?.paused && !this.isMuted && window.__game?.state !== 'start') {
+        this.musicElement.play().catch(() => {});
+      }
       return;
     }
     const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -425,6 +427,18 @@ class AudioManager {
     }
   }
 
+  resetToMenu() {
+    this.pauseMusic();
+    this.currentTrack = 'jungle';
+    this.bpm = 115;
+    if (this.musicElement) {
+      this.musicElement.pause();
+      this.musicElement.loop = true;
+      this.musicElement.src = `${import.meta.env.BASE_URL}audio/frogbert-theme.mp3`;
+      this.musicElement.currentTime = 0;
+    }
+  }
+
   stopFinalBossSynth() {
     this.synthBossRunning = false;
     if (this.timerId) {
@@ -490,7 +504,9 @@ class AudioManager {
     this.musicSource = this.ctx.createMediaElementSource(this.musicElement);
     this.musicSource.connect(this.musicGain);
     this.musicGain.gain.value = 0.8;
-    this.musicElement.play().catch(() => { /* Next user gesture retries playback. */ });
+    if (window.__game?.state !== 'start') {
+      this.musicElement.play().catch(() => { /* Next user gesture retries playback. */ });
+    }
   }
 
   scheduler() {

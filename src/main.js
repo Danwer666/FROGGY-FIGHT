@@ -192,6 +192,7 @@ class Game {
       startBtn.onclick = () => {
         this.titleRoutine?.dispose();
         this.titleRoutine = null;
+        this.state = 'cinematic';
         audio.init();
         audio.playMenuSelect();
         document.getElementById('start-screen').style.display = 'none';
@@ -199,7 +200,6 @@ class Game {
         if (utilBtns) utilBtns.style.display = 'flex';
         if (skipBtn) skipBtn.style.display = 'block';
 
-        this.state = 'cinematic';
         this.cinematic = new CinematicIntro(
           this.scene,
           this.camera,
@@ -486,13 +486,15 @@ class Game {
 
     this.titleRoutine?.dispose();
     this.titleRoutine = new TitleRoutine(this.player, this.camera);
+    this.celebration = null;
+    this.victoryLevel = null;
     this.state = 'start';
     document.body.classList.remove('is-playing', 'is-victory', 'is-dying', 'in-dialogue');
     document.body.classList.add('is-start');
 
     const startScreen = document.getElementById('start-screen');
     if (startScreen) startScreen.style.display = 'flex';
-    audio.pauseMusic();
+    audio.resetToMenu();
   }
 
   warpPlayer() {
@@ -582,7 +584,7 @@ class Game {
       this.level = this.level3;
       this.boss.mesh.visible = false;
       this.player.hasTrunkCollision = false;
-      this.tpCamera.mode = 'level2';
+      this.tpCamera.mode = 'level3';
 
       if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌲 CAMBIAR A NIVEL 1 (ÁRBOL)';
       if (warpBtn) warpBtn.textContent = '🌲 VOLVER A NIVEL 1';
@@ -608,8 +610,8 @@ class Game {
       this.hud.showDialogue(
         'NIVEL 3: PATO LEMUS EN EL HELICÓPTERO',
         [
-          '¡Pato Lemus intenta escapar sobre la desembocadura del río contaminado!',
-          'Agarra la basura del río con [CLIC / E] y vuelve a pulsar [CLIC / E] para lanzársela al helicóptero y derribarlo.'
+          '¡Pato Lemus intenta escapar sobre el desagüe contaminado!',
+          'Con ayuda de tu LENGUA [CLIC / E / X], atrapa los desechos del desagüe y vuélvelo a pulsar para arrojarlos hacia Pato Lemus y derribarlo.'
         ]
       );
     } else if (targetLevel === 2) {

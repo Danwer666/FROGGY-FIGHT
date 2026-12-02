@@ -57,7 +57,7 @@ export class ThirdPersonCamera {
   resetPosition(forcedYaw = null) {
     if (this.target && this.target.position) {
       const p = this.target.position;
-      const initialAngle = forcedYaw !== null ? forcedYaw : (this.mode === 'level2' ? 0 : Math.atan2(p.x, p.z));
+      const initialAngle = forcedYaw !== null ? forcedYaw : ((this.mode === 'level2' || this.mode === 'level3') ? 0 : Math.atan2(p.x, p.z));
       this.currentYaw = initialAngle;
       this.manualYaw = 0;
       this.currentPosition.set(
@@ -96,7 +96,7 @@ export class ThirdPersonCamera {
 
     // 2. Determinar ángulo deseado de cámara (Modo Órbita Inteligente alrededor del Tronco vs Modo Libre Río)
     let desiredYaw;
-    if (this.mode === 'level2') {
+    if (this.mode === 'level2' || this.mode === 'level3') {
       desiredYaw = this.currentYaw + this.manualYaw;
       this.manualYaw = 0;
     } else if (targetY < WORLD.TRUNK_HEIGHT + .2) {
@@ -118,12 +118,13 @@ export class ThirdPersonCamera {
     // Suavizado angular sin saltos de 360°
     this.currentYaw = lerpAngle(this.currentYaw, desiredYaw, dt * 6.5);
 
-    // 3. Inclinación dinámica de pitch y distancia (al apuntar al jefe se aleja para ver mejor la arena)
+    // 3. Inclinación dinámica de pitch y distancia (al apuntar al jefe o en la batalla final se aleja para ver mejor la arena)
     const isAimingBoss = Boolean(this.target && this.target.isSwingingBoss);
-    const targetDistance = isAimingBoss ? 17.5 : this.baseDistance;
+    const isFinalBoss = this.mode === 'level3';
+    const targetDistance = isAimingBoss ? (isFinalBoss ? 19.5 : 17.5) : (isFinalBoss ? 17.0 : this.baseDistance);
     this.distance = THREE.MathUtils.lerp(this.distance, targetDistance, dt * (isAimingBoss ? 5.0 : 3.5));
 
-    let currentPitch = isAimingBoss ? Math.max(this.pitch, 0.5) : this.pitch;
+    let currentPitch = isAimingBoss ? Math.max(this.pitch, 0.5) : (isFinalBoss ? Math.max(this.pitch, 0.36) : this.pitch);
     if (!isAimingBoss && this.target.velocity && this.target.velocity.y < -4.0) {
       const dropFactor = Math.min(Math.abs(this.target.velocity.y) / 25.0, 1.0);
       currentPitch = THREE.MathUtils.lerp(this.pitch, Math.min(this.pitch + 0.18, this.maxPitch), dropFactor);
@@ -144,7 +145,7 @@ export class ThirdPersonCamera {
     );
 
     // 5. Prevención de colisión con el tronco central y anti-oclusión (solo en Nivel 1)
-    if (this.mode !== 'level2' && targetPos.y < WORLD.TRUNK_HEIGHT + .2) {
+    if (this.mode !== 'level2' && this.mode !== 'level3' && targetPos.y < WORLD.TRUNK_HEIGHT + .2) {
       const currentTrunkRadius = trunkRadiusAt(idealCamPos.y);
       const minCamRadius = currentTrunkRadius + 1.2;
 

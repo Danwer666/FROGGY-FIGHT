@@ -94,29 +94,33 @@ export class Level3 {
       supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x, pos.z) <= arenaRadius + r * 0.5
     });
 
-    // 4 plataformas elevadas para esquivar bombas y tener mejor ángulo de tiro
+    // 4 torres de tierra elevadas (zonas seguras contra los mini-robots y mejor ángulo de tiro)
+    this.towerColliders = [];
     const platMat = new THREE.MeshLambertMaterial({ color: 0x6b4c35, flatShading: true });
     const platTopMat = new THREE.MeshLambertMaterial({ color: 0x2f7d44, flatShading: true });
+    const towerRadius = 3.15;
     for (let i = 0; i < 4; i++) {
       const ang = (i * Math.PI) / 2 + Math.PI / 4;
-      const px = Math.cos(ang) * 10.5;
-      const pz = Math.sin(ang) * 10.5;
+      const px = Math.cos(ang) * 10.6;
+      const pz = Math.sin(ang) * 10.6;
       const platGroup = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.7, 1.5, 8), platMat);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, 0.3, 8), platTopMat);
-      top.position.y = 0.85;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(towerRadius - 0.1, towerRadius + 0.3, 2.3, 8), platMat);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(towerRadius, towerRadius, 0.38, 8), platTopMat);
+      top.position.y = 1.25;
       platGroup.add(base, top);
-      platGroup.position.set(px, 1.6, pz);
+      platGroup.position.set(px, 2.0, pz);
       this.group.add(platGroup);
 
+      this.towerColliders.push({ x: px, z: pz, radius: towerRadius + 0.15 });
       this.platforms.push({
         mesh: platGroup,
         isWalkable: true,
+        requiresLanding: true,
         getBounds: () => new THREE.Box3(
-          new THREE.Vector3(px - 2.5, 0.8, pz - 2.5),
-          new THREE.Vector3(px + 2.5, 2.6, pz + 2.5)
+          new THREE.Vector3(px - towerRadius, 0.8, pz - towerRadius),
+          new THREE.Vector3(px + towerRadius, 3.44, pz + towerRadius)
         ),
-        supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x - px, pos.z - pz) <= 2.5 + r * 0.4
+        supportsFoot: (pos, r = 0.55) => Math.hypot(pos.x - px, pos.z - pz) <= towerRadius + r * 0.4
       });
     }
 
@@ -249,38 +253,78 @@ export class Level3 {
 
   createTrashMesh(variant) {
     const group = new THREE.Group();
-    const glowMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, wireframe: true, transparent: true, opacity: 0.45 });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.72, 12), glowMat);
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xa3e635, wireframe: true, transparent: true, opacity: 0.5 });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1.05, 14), glowMat);
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.05;
     group.add(ring);
 
+    const slimeMat = new THREE.MeshLambertMaterial({ color: 0x65a30d, flatShading: true });
+    const rustMat = new THREE.MeshLambertMaterial({ color: 0x7c2d12, flatShading: true });
+
+    // Charco de lodo/desagüe debajo de cada desecho
+    const puddle = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.78, 0.06, 9), slimeMat);
+    puddle.position.y = 0.03;
+    group.add(puddle);
+
     if (variant === 0) {
-      // Lata aplastada / chatarra metálica
+      // Lata/tambo oxidado de desagüe con etiqueta y tapa abierta
       const can = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.32, 0.35, 0.65, 8),
+        new THREE.CylinderGeometry(0.45, 0.48, 0.96, 10),
         new THREE.MeshLambertMaterial({ color: 0x94a3b8, flatShading: true })
       );
-      can.position.y = 0.4;
-      can.rotation.z = 0.4;
-      group.add(can);
-    } else if (variant === 1) {
-      // Botella tóxica
-      const bottle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.28, 0.75, 7),
-        new THREE.MeshLambertMaterial({ color: 0x22c55e, flatShading: true })
+      can.position.y = 0.54;
+      can.rotation.z = 0.28;
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.47, 0.48, 0.34, 10),
+        new THREE.MeshLambertMaterial({ color: 0xdc2626, flatShading: true })
       );
-      bottle.position.y = 0.42;
-      group.add(bottle);
+      band.position.y = 0.54;
+      band.rotation.z = 0.28;
+      const rimTop = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 5, 10), rustMat);
+      rimTop.rotation.x = Math.PI / 2;
+      rimTop.rotation.y = -0.28;
+      rimTop.position.set(-0.13, 0.99, 0);
+      const ooze = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 5), slimeMat);
+      ooze.position.set(-0.22, 0.95, 0.12);
+      group.add(can, band, rimTop, ooze);
+    } else if (variant === 1) {
+      // Botella/garrafón tóxico de alcantarilla
+      const bottle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.42, 0.85, 8),
+        new THREE.MeshLambertMaterial({ color: 0x16a34a, flatShading: true })
+      );
+      bottle.position.y = 0.48;
+      const neck = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.2, 0.32, 8),
+        new THREE.MeshLambertMaterial({ color: 0x15803d, flatShading: true })
+      );
+      neck.position.y = 1.02;
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.16, 0.12, 8),
+        new THREE.MeshLambertMaterial({ color: 0xfacc15, flatShading: true })
+      );
+      cap.position.y = 1.22;
+      const label = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.37, 0.41, 0.28, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfef08a })
+      );
+      label.position.y = 0.46;
+      group.add(bottle, neck, cap, label);
     } else {
-      // Llanta / desecho del río
+      // Llanta vieja con tubo oxidado de drenaje atravesado
       const tire = new THREE.Mesh(
-        new THREE.TorusGeometry(0.34, 0.14, 6, 10),
+        new THREE.TorusGeometry(0.5, 0.22, 7, 12),
         new THREE.MeshLambertMaterial({ color: 0x1e293b, flatShading: true })
       );
-      tire.rotation.x = Math.PI / 2;
-      tire.position.y = 0.25;
-      group.add(tire);
+      tire.rotation.x = Math.PI / 2 - 0.2;
+      tire.position.y = 0.34;
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 1.35, 8), rustMat);
+      pipe.rotation.set(0.35, 0.2, 1.15);
+      pipe.position.set(0.05, 0.44, 0);
+      const moss = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22, 0), slimeMat);
+      moss.position.set(-0.32, 0.46, 0.18);
+      group.add(tire, pipe, moss);
     }
 
     return group;
@@ -470,6 +514,21 @@ export class Level3 {
         bot.mesh.rotation.y = Math.atan2(tx - bot.position.x, tz - bot.position.z);
         bot.position.x = tx;
         bot.position.z = tz;
+      }
+
+      // Colisión horizontal contra las 4 torres de tierra para que sean zonas seguras
+      const botRadius = 0.68;
+      for (const tower of this.towerColliders) {
+        const dx = bot.position.x - tower.x;
+        const dz = bot.position.z - tower.z;
+        const tDist = Math.hypot(dx, dz);
+        const minDist = tower.radius + botRadius;
+        if (tDist < minDist) {
+          const nx = tDist > 0.001 ? dx / tDist : 1;
+          const nz = tDist > 0.001 ? dz / tDist : 0;
+          bot.position.x = tower.x + nx * minDist;
+          bot.position.z = tower.z + nz * minDist;
+        }
       }
 
       bot.mesh.position.set(bot.position.x, 1.05 + Math.abs(Math.sin(this.time * 6 + bot.phase)) * 0.12, bot.position.z);
