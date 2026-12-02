@@ -621,7 +621,7 @@ export class CinematicIntro {
     if (this.hud) {
       this.hud.showDialogue(
         'FROGBERT',
-        '¿¡EH...!? ¿¡Quien chingados es?! ¿¡Quién madres son ustedes?!',
+        '¿¡EH...!? ¿¡Quien chingaos es?! ¿¡Quién madres son ustedes?!',
         null,
         () => this.advanceToConfrontation()
       );

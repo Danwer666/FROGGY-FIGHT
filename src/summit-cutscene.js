@@ -88,7 +88,7 @@ export class SummitCutscene {
       if (this.hud) {
         this.hud.showDialogue(
           'PATO LEMUS',
-          '¡¿TÚ OTRA VEZ, RENACUAJO INSOLENTE?! ¿Lograste escalar todo el Árbol Sagrado? ¡Una lástima que mi tiempo es demasiado valioso como para ensuciarme las plumas contigo!',
+          '¡¿TÚ OTRA VEZ, RENACUAJO PEDORRO?! ¿Lograste escalar todo el Árbol Sagrado? Que pena que mi tiempo es demasiado valioso como para ensuciarme las plumas contigo!',
           null,
           () => {
             this.time = 4.5;

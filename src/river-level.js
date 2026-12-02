@@ -120,7 +120,7 @@ export class RiverLevel {
     // Paredes de cañón izquierda y derecha
     for (let i = 0; i < cliffCount; i++) {
       const z = 20 - i * zStep;
-      
+
       [-1, 1].forEach(side => {
         const x = side * (14.5 + Math.sin(i * 0.8) * 1.8);
         const height = 12 + Math.cos(i * 1.2) * 4;
@@ -734,7 +734,7 @@ export class RiverLevel {
     this.npcs.push(new NPC(this.group, {
       type: 'squirrel',
       name: 'CHIPPY LA ARDILLA',
-      dialogue: '¡Frogbert! ¡Venciste al robot gigante en la copa! Pero TALACORP dinamitó la presa y el río está furioso lleno de troncos. ¡Salta de tronco en tronco hasta llegar al Santuario Sagrado al final del río! ¡Ten cuidado de no tocar el agua!',
+      dialogue: '¡Frogbert! ¡Venciste al robot gigante! Pero TALACORP dinamitó la presa y el río está lleno de porquería. ¡Salta hasta llegar al final del río!',
       position: new THREE.Vector3(-3.2, 0.85, 7.0),
       rotationY: 0.3
     }));
@@ -743,7 +743,7 @@ export class RiverLevel {
     this.npcs.push(new NPC(this.group, {
       type: 'turtle',
       name: 'DON CAPARAZÓN',
-      dialogue: '¡Buen ritmo, jovencito! Estás en la mitad del río. Los troncos que siguen son inestables y se hundirán si te quedas quieto mucho tiempo. ¡Usa tu lengua para impulsarte en las lianas altas!',
+      dialogue: '¡Excelente, jovencito! Estás en la mitad del río. Los troncos pueden hundirse si te quedas quieto mucho tiempo. ¡Usa tu lengua para impulsarte en los cristales amarillos!',
       position: new THREE.Vector3(-2.8, 1.4, -66.0),
       rotationY: 0.5
     }));
@@ -848,7 +848,7 @@ export class RiverLevel {
 
     // Si el jugador está sobre el cauce del río (entre el inicio y la meta)
     const inRiverArea = frog.position.z < 3.0 && frog.position.z > -215.0 && Math.abs(frog.position.x) < 14.0;
-    
+
     // Si la rana está a nivel del agua y no está apoyada en ningún tronco ni suelo
     if (inRiverArea && frog.position.y <= RIVER_CONFIG.WATER_Y + 0.45 && !frog.isGrounded) {
       this.onPlayerSplash(frog);

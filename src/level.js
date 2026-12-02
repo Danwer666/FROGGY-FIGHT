@@ -93,13 +93,13 @@ export class TestPortal {
     this.mesh.add(this.crystal);
 
     // Stone uprights frame the original teleport volume.
-    const stone = new THREE.MeshLambertMaterial({color: 0x49665c, flatShading:true});
-    const gold = new THREE.MeshLambertMaterial({color: 0xd5a954, flatShading:true});
-    for (const side of [-1,1]) {
-      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(.24,.38,2.8,5),stone);
-      pillar.position.set(side*1.45,1.45,0); this.mesh.add(pillar);
-      const crown = new THREE.Mesh(new THREE.OctahedronGeometry(.32),gold);
-      crown.position.set(side*1.45,3,0); this.mesh.add(crown);
+    const stone = new THREE.MeshLambertMaterial({ color: 0x49665c, flatShading: true });
+    const gold = new THREE.MeshLambertMaterial({ color: 0xd5a954, flatShading: true });
+    for (const side of [-1, 1]) {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(.24, .38, 2.8, 5), stone);
+      pillar.position.set(side * 1.45, 1.45, 0); this.mesh.add(pillar);
+      const crown = new THREE.Mesh(new THREE.OctahedronGeometry(.32), gold);
+      crown.position.set(side * 1.45, 3, 0); this.mesh.add(crown);
     }
     // Luz puntual emisiva
     this.light = new THREE.PointLight(this.color, 2.0, 9);
@@ -518,8 +518,10 @@ export class Level {
         post.position.y = .9; lantern.add(post);
         const box = new THREE.Mesh(new THREE.BoxGeometry(.35, .45, .35), new THREE.MeshBasicMaterial({ color: 0xffd98d }));
         box.position.y = 1.9; lantern.add(box);
-        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffbd66,
-          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: glowTexture(), color: 0xffbd66,
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+        }));
         halo.position.y = 1.9; halo.scale.set(2.5, 2.5, 1); lantern.add(halo); this.scene.add(lantern);
         this.bugs.push(new SwampFly(this.scene, position.clone().add(new THREE.Vector3(0, 1.6, 1.5))));
       }
@@ -905,7 +907,7 @@ export class Level {
     this.npcs.push(new NPC(this.scene, {
       type: 'squirrel',
       name: 'CHIPPY LA ARDILLA',
-      dialogue: '¡Snif... Maldita corporación TALACORP! El Presidente Pato Lemus prometió en campaña que solo podaría unas ramas secas, ¡y ahora van a poner un estacionamiento de 8 pisos sobre mi casa! ¡Usa el botón de hablar en pantalla si tienes un plan para detenerlos!',
+      dialogue: '¡Snif... Maldita corporación pedorra que es TALACORP! El Presidente Pato Lemus prometió en campaña que solo podaría unas ramas secas, ¡y ahora vtalar todos los árboles casa! Lo odio mendigo pato corrupto',
       position: new THREE.Vector3(14.0, 0.5, 24.0),
       rotationY: -0.8
     }));
@@ -914,7 +916,7 @@ export class Level {
     this.npcs.push(new NPC(this.scene, {
       type: 'turtle',
       name: 'DON CAPARAZÓN',
-      dialogue: 'Llevo 120 años en este pantano, jovencito. El Presidente Pato Lemus montó su podio de campaña ahí enfrente para presumir su MegaMall... ¡Vendió los derechos del bosque y del agua a TALACORP por dos sacos de maíz transgénico! ¡Sube a ese tronco y dale su merecido antes de que vacíen cemento!',
+      dialogue: 'Llevo 120 años en este pantano, mequetrefe. El Presidente Pato Lemus montó su campaña enfrente para presumir su porquería... ¡Vendió los derechos del bosque y del agua a TALACORP a los judíos! ¡Sube a ese tronco y dale en su madre antes de que arruinen nuestro hogar!',
       position: new THREE.Vector3(-36.0, -0.5, 44.0),
       rotationY: 0.45
     }));
@@ -923,7 +925,7 @@ export class Level {
     this.npcs.push(new NPC(this.scene, {
       type: 'opossum',
       name: 'PEPE LA ZARIGÜEYA',
-      dialogue: '¡Esos buldóceres nos pasaron por encima! Nos dejaron sin madriguera pero los obreros de TALACORP tiraron monedas de oro por todos lados... Si juntas 10 monedas, ¡recibes una vida extra! ¡Venga a nuestro hogar, Froggy!',
+      dialogue: '¡Esos tonotos nos pasaron por encima! Nos dejaron sin madriguera pero los obreros de TALACORP tiraron varo por todos lados... Si juntas 10 varos, puedes comprar cositas ¡Venga hazme valer Froggberto!',
       position: new THREE.Vector3(38.0, -0.5, -28.0),
       rotationY: 1.2
     }));
@@ -932,7 +934,7 @@ export class Level {
     this.npcs.push(new NPC(this.scene, {
       type: 'mutant_fish',
       name: 'BLINKY EL PEZ MUTANTE',
-      dialogue: '¡Cof, cof! ¡Glub... glub! El Presidente Pato Lemus dice que las aguas residuales de TALACORP son "minerales energéticos para el cutis". ¡Ahora tengo tres ojos y brillo en la oscuridad! Si subes a la cima del árbol, ¡ciérrales la llave del desagüe!',
+      dialogue: '¡Cof, cof! El Presidente Pato Lemus dice que las aguas residuales de TALACORP son "minerales". ¡Ahora tengo cancer andy! Si subes a la cima del árbol, ¡destruye su conchinada!',
       position: new THREE.Vector3(-42.0, -0.6, -24.0),
       rotationY: 0.8
     }));

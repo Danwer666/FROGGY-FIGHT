@@ -429,9 +429,9 @@ class Game {
       pauseSwitchBtn.onclick = () => {
         this.togglePause();
         if (this.currentLevel === 3) {
-      this.switchLevel(1);
-      return;
-    } else if (this.currentLevel === 1) {
+          this.switchLevel(1);
+          return;
+        } else if (this.currentLevel === 1) {
           this.switchLevel(2);
         } else {
           this.switchLevel(1);
@@ -663,7 +663,7 @@ class Game {
         'NIVEL 3: PATO LEMUS EN EL HELICÓPTERO',
         [
           '¡Pato Lemus intenta escapar sobre el desagüe contaminado!',
-          'Con ayuda de tu LENGUA [CLIC / E / X], atrapa los desechos del desagüe y vuélvelo a pulsar para arrojarlos hacia Pato Lemus y derribarlo.'
+          'Con ayuda de tu LENGUA  lanza los desechos del desagüe hacia Pato Lemus y derribarlo.'
         ]
       );
     } else if (targetLevel === 2) {
@@ -704,8 +704,8 @@ class Game {
       this.hud.showDialogue(
         'NIVEL 2: EL RÍO CAUDALOSO',
         [
-          '¡Has llegado al Río Caudaloso! La corriente arrastra decenas de troncos.',
-          'Salta de tronco en tronco hacia adelante. ¡Evita caer al agua y alcanza el Santuario al final del río!'
+          '¡Has llegado al Río Caudaloso! La corriente arrastra decenas de troncos y popodrilos.',
+          '¡No caigas al agua y alcanza puerca,al final del río encontraras a ese canalla!'
         ]
       );
     } else {
@@ -721,7 +721,7 @@ class Game {
       this.scene.fog.density = 0.019;
 
       if (pauseSwitchBtn) pauseSwitchBtn.textContent = '🌊 CAMBIAR A NIVEL 2 (RÍO)';
-      if (warpBtn) warpBtn.textContent = '🌀 PORTAL: CIMA';
+      if (warpBtn) warpBtn.textContent = '🌀 PORTAL: TalaBoss';
 
       const spawn = fromCheckpoint ? this.player.lastCheckpoint.clone() : new THREE.Vector3(0, 1.6, 11.0);
       if (!fromCheckpoint) {
@@ -1013,7 +1013,7 @@ class Game {
       const song = audio.musicElement;
       // Espera la pose final y el cierre musical; un fallo de carga no bloquea reintentar.
       if (this.state === 'dying' && this.deathSequence.time >= 2.65 &&
-          (song?.ended || song?.error || this.deathSequence.time >= 6)) {
+        (song?.ended || song?.error || this.deathSequence.time >= 6)) {
         this.state = 'gameover';
         this.hud.showGameOver(
           () => this.restartGame(),
